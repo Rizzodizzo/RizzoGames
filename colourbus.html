@@ -414,7 +414,8 @@ const ahead = (from, to, L) => ((to - from) % L + L) % L;
       buses out (one fewer than you get). If it can't win, the level is
       thrown away and the next attempt is tried.
    ====================================================================== */
-const COLOURS = ['#ef4444', '#2563eb', '#facc15', '#22c55e', '#a855f7', '#f97316', '#22d3ee'];
+// pastel: salmon, periwinkle, butter yellow, mint, lavender, peach and aqua, still easy to tell apart
+const COLOURS = ['#f4857c', '#7c9ff0', '#f6d76b', '#79d69a', '#d49ae6', '#f8ae72', '#7fdde6'];
 const COLOUR_NAMES = ['red', 'blue', 'yellow', 'green', 'purple', 'orange', 'sky blue'];
 const MAX_OUT = 5, CAP = 16;
 function baseShape(n) {
