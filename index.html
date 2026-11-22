@@ -149,6 +149,46 @@ header{text-align:center;margin:8px 0 18px}
 #games.small .nm{font-size:.74rem}
 #games.small .sub{font-size:.66rem}
 .nofx .tile{animation:none}
+.tile .st,.tile .go{display:none}   /* the stat and arrow only show on the big cards below */
+
+/* ---------- big screens: the full-size cards, still in sliding rows, using the whole width ---------- */
+@media (min-width:1000px){
+  body{padding-left:32px;padding-right:32px}
+  .app{max-width:none}
+  .search{max-width:640px}
+  .sec{margin:0 -32px 28px}
+  .sech{padding:0 32px}
+  .row{gap:20px;padding:8px 32px 18px;scroll-padding:0 32px}
+  .tile{position:relative;width:280px;min-height:276px;flex-direction:column;align-items:stretch;gap:0;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    box-shadow:var(--shadow);transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+  .tile .ico{width:100%;height:150px;border-radius:0;box-shadow:none}
+  .tile .ico>svg:first-child{width:104px;height:104px}
+  .tile .ico.px{clip-path:none}
+  .tile .ico.px>svg:first-child{width:110px;height:110px}
+  .tile:active .ico,.tile:hover .ico{transform:none}
+  .tile:active{transform:scale(.98)}
+  @media (hover:hover){.tile:hover{transform:translateY(-4px);box-shadow:var(--shadow-hi)}}
+  .tile:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .tile:focus-visible .ico{outline:0}
+  .tile .nm{padding:14px 64px 0 18px;font-size:1.2rem;line-height:1.2;text-align:left;-webkit-line-clamp:2}
+  .tile .sub{padding:3px 64px 0 18px;margin:0;text-align:left;font-size:.82rem}
+  .tile .st{display:block;align-self:flex-start;margin:auto 64px 16px 18px;font-size:.8rem;font-weight:800;color:var(--ink);background:var(--soft);padding:4px 10px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 82px)}
+  .tile .st:empty{display:block;visibility:hidden}
+  .tile .go{display:grid;place-items:center;position:absolute;right:16px;bottom:14px;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 40%,transparent)}
+  .tile .go svg{width:20px;height:20px}
+  .favdot{width:26px;height:26px;top:12px;right:12px}
+  /* small (Settings menu → Game icons): smaller cards */
+  #games.small .tile{width:220px;min-height:244px}
+  #games.small .tile .ico{height:110px}
+  #games.small .tile .ico>svg:first-child{width:78px;height:78px}
+  #games.small .tile .nm{font-size:1rem;padding-top:11px}
+  #games.small .tile .go{width:36px;height:36px;bottom:12px}
+  /* search results: a grid of cards across the whole width */
+  .results .row{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));justify-items:stretch;row-gap:20px;column-gap:20px}
+  .results .tile{width:auto}
+  .results .sech{padding:6px 32px}
+  #games.small .results .row{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+}
 
 /* ---------- a game's details: press and hold (or right-click) a game ---------- */
 .sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,30,.45);opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
@@ -933,7 +973,7 @@ function tile(g, sub, favs, n) {
   const fav = favs.includes(g.id) ? `<svg class="favdot" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.15 6.38 20.1l1.07-6.25L2.9 9.4l6.3-.9z"/></svg>` : '';
   return `<a class="tile" href="${esc(g.file)}" data-id="${esc(g.id)}" style="animation-delay:${Math.min(n, 9) * 35}ms" aria-label="${esc(g.name)}${sub ? ', ' + esc(sub) : ''}">
     <span class="ico${g.pixel ? ' px' : ''}" style="background:linear-gradient(135deg,${g.colors[0]},${g.colors[1]})">${ART[g.art] || ''}${fav}</span>
-    <span class="nm">${esc(g.name)}</span>${sub != null ? `<span class="sub">${esc(sub)}</span>` : ''}</a>`;
+    <span class="nm">${esc(g.name)}</span>${sub != null ? `<span class="sub">${esc(sub)}</span>` : ''}<span class="st">${esc(statOf(g))}</span><span class="go" aria-hidden="true">${arrow}</span></a>`;
 }
 function sections() {
   const favs = loadFavs(), out = [];
