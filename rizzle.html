@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#121317" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="games.js" data-game="rizzle" data-show-when="#home:not(.hidden)" data-hide-when=".panel.show" data-sounds="sfx" data-top="16" data-left="16" data-pill-top="64"></script>
+<script src="define.js"></script>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -800,6 +801,7 @@ function showResult(st) {
   R.innerHTML = `<div class="top"><span class="ri">${ic(G.won ? 'trophy' : 'close')}</span>
     <div><h2>${G.won ? (G.guesses.length === 1 ? 'First try!' : `Got it in ${G.guesses.length}!`) : `It was <span class="word">${G.word.toUpperCase()}</span>`}</h2>
     <div class="chips">${chips.map(c => `<span>${c}</span>`).join('')}</div></div></div>
+    ${window.Define ? `<div style="text-align:center">${Define.button(G.word, `What does ${G.word.toUpperCase()} mean?`)}</div>` : ''}
     <div class="row2"><button class="sec" id="shareBtn">${ic('share')}Share</button>
     <button class="primary" id="nextBtn">${past ? ic('calendar') + 'Calendar' : G.m === 'daily' ? ic('infinity') + 'Unlimited' : ic('refresh') + 'Next word'}</button></div>
     ${G.m === 'daily' && !past ? `<p class="next" id="nextDaily"></p>` : ''}`;

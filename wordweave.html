@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script src="wordweave-words.js"></script>
+<script src="define.js"></script>
 <style>
 /* ======================================================================
    WORD WEAVE. Light or dark follows the device setting.
@@ -271,6 +272,8 @@ const $ = s => document.querySelector(s);
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
 const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const fmt = n => (n || 0).toLocaleString();
+// a word you can tap to see what it means (plain text if the definitions didn't load)
+const def = (w, t) => window.Define ? Define.link(w, t) : (t ?? String(w).toUpperCase());
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const vibrate = ms => { if (RZ && RZ.device && RZ.device.touch && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
 let toastT = 0;
@@ -615,7 +618,7 @@ function renderLast() {
   const L = G.last, el = $('#last');
   if (!L) { el.textContent = G.board.every(x => !x) ? 'Make the first word: it must cover the star' : ''; return; }
   const who = G.players[L.p].name;
-  el.innerHTML = L.kind === 'play' ? `${who} played <b>${L.words.map(w => w.toUpperCase()).join(', ')}</b> for <b>${L.score}</b>${L.full ? ' (full rack!)' : ''}`
+  el.innerHTML = L.kind === 'play' ? `${who} played <b>${L.words.map(w => def(w)).join(', ')}</b> for <b>${L.score}</b>${L.full ? ' (full rack!)' : ''}`
     : L.kind === 'swap' ? `${who} swapped ${L.n} tile${L.n > 1 ? 's' : ''}` : `${who} passed`;
 }
 function renderPreview() {
@@ -892,9 +895,9 @@ function qFinishRound() {
   $('#qActs').classList.add('hidden'); $('#qRack').classList.add('hidden');
   const last = Q.round >= QF_ROUNDS;
   const r = $('#reveal'); r.classList.remove('hidden');
-  r.innerHTML = `<div class="rv"><div><small>Your word</small><span class="w">${ok ? w : '—'}</span></div><span class="p">+${pts}</span></div>
-    <div class="rv"><div><small>Best everyday word</small><span class="w">${best ? best.word : '—'}</span></div><span class="p">${best ? best.score : 0}</span></div>
-    ${best && best.top.score > best.score ? `<div class="rv"><div><small>Top word in the list</small><span class="w" style="font-size:1rem">${best.top.word}</span></div><span class="p" style="font-size:1rem">${best.top.score}</span></div>` : ''}
+  r.innerHTML = `<div class="rv"><div><small>Your word</small><span class="w">${ok ? def(w) : '—'}</span></div><span class="p">+${pts}</span></div>
+    <div class="rv"><div><small>Best everyday word</small><span class="w">${best ? def(best.word) : '—'}</span></div><span class="p">${best ? best.score : 0}</span></div>
+    ${best && best.top.score > best.score ? `<div class="rv"><div><small>Top word in the list</small><span class="w" style="font-size:1rem">${def(best.top.word)}</span></div><span class="p" style="font-size:1rem">${best.top.score}</span></div>` : ''}
     ${ok && best && pts >= best.top.score ? '<div class="rv" style="color:var(--ok)">You found the top word!</div>' : ok && best && pts >= best.score ? '<div class="rv" style="color:var(--ok)">As good as the best everyday word!</div>' : ''}
     <button class="primary" id="qNext" style="padding:13px;font-size:1.05rem">${last ? 'See your score' : 'Next round'}</button>`;
   $('#qTotal').textContent = `${fmt(Q.total)} points`;
@@ -909,7 +912,7 @@ function qSummary() {
   nb ? Sound.win() : Sound.end();
   const possible = Q.rounds.reduce((a, r) => a + (r.best ? r.best.score : 0), 0);
   cover(`<div class="card"><h3>${nb ? 'New best!' : 'Quick fire done'}</h3><p>You scored <b>${fmt(Q.total)}</b>. The best everyday words would have made ${fmt(possible)}.${!nb && prev ? ` Your best is ${fmt(prev)}.` : ''}</p>
-    <ul class="scores">${Q.rounds.map((r, k) => `<li><span>${k + 1}. ${r.word ? r.word.toUpperCase() : '—'}</span><b>${r.pts}</b></li>`).join('')}</ul>
+    <ul class="scores">${Q.rounds.map((r, k) => `<li><span>${k + 1}. ${r.word ? def(r.word) : '—'}</span><b>${r.pts}</b></li>`).join('')}</ul>
     <div class="row"><button class="sec" id="cNo">Home</button><button class="primary" id="cYes">Play again</button></div></div>`);
   $('#cNo').onclick = () => { closeCover(); showHome(); };
   $('#cYes').onclick = () => { closeCover(); qStart(); };
