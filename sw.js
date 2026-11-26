@@ -11,6 +11,11 @@ const SCOPE = self.registration.scope;
 const CACHE = 'rizzo-games:' + SCOPE;
 const OLD_CACHES = ['sudoku-app:' + SCOPE];           // left behind by the old Sudoku-only worker
 const SHELL = ['index.html', 'manifest.webmanifest', 'games.js', 'themes.js', 'cards.js', 'icon-192.png', 'icon-180.png', 'icon-512.png'];
+// the Google Fonts every page uses, saved separately so they work offline too
+const FONT_CACHE = 'rizzo-fonts:' + SCOPE;
+const FONT_CSS = 'https://fonts.googleapis.com/', FONT_FILES = 'https://fonts.gstatic.com/';
+// give up on the network after this long, so a weak signal with no data never leaves a blank screen
+const slow = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
 // pages that have a newer version waiting, but no open window has been told yet
 const pending = new Set();
 
@@ -65,25 +70,55 @@ async function tellPages(key) {
 // The saved copy straight away (so switching games is instant), with a fresh copy fetched in the background
 async function servePage(e) {
   const key = pageKey(e.request.url);
-  const saved = await (await caches.open(CACHE)).match(key);
+  const cache = await caches.open(CACHE);
+  const saved = await cache.match(key);
   const net = refreshPage(key);
   if (saved) {
-    e.waitUntil(net.then(x => x.changed && tellPages(key)).catch(() => {}));
+    const later = net.then(x => x.changed && tellPages(key)).catch(() => {});
+    try { e.waitUntil(later); } catch {}
     return saved;
   }
-  return net.then(x => x.res);                               // first visit: nothing saved yet
+  // first visit: nothing saved yet. If the network fails, show the launcher if that's saved, or a page that says what to do
+  try { return (await slow(net, 12000)).res; } catch {
+    net.catch(() => {});
+    return (await cache.match(pageKey(SCOPE))) || offlinePage();
+  }
+}
+function offlinePage() {
+  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rizzo Games</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef3fc;color:#1d2433;font:700 17px/1.45 system-ui,-apple-system,sans-serif;text-align:center;padding:24px}
+b{display:block;font-size:24px;margin-bottom:8px}button{margin-top:18px;padding:12px 22px;border:0;border-radius:14px;background:#2f5bd3;color:#fff;font:800 16px system-ui,-apple-system,sans-serif}</style>
+<div><b>You're offline</b>This game hasn't been saved on this device yet.<br>Open Rizzo Games once with the internet on, and every game is saved for offline play.<br><button onclick="location.reload()">Try again</button></div>`,
+    {headers: {'Content-Type': 'text/html; charset=utf-8'}});
+}
+
+// Fonts: the saved copy if there is one; otherwise fetch and save it. Offline with nothing saved,
+// the stylesheet comes back empty straight away, so the page still draws (in the device's own font).
+async function serveFont(req) {
+  const cache = await caches.open(FONT_CACHE);
+  const saved = await cache.match(req.url);
+  if (saved) return saved;
+  try {
+    const r = await slow(fetch(req), 4000);
+    if (r.ok || r.type === 'opaque') cache.put(req.url, r.clone()).catch(() => {});
+    return r;
+  } catch {
+    if (req.url.startsWith(FONT_CSS)) return new Response('', {headers: {'Content-Type': 'text/css'}});
+    return Response.error();
+  }
 }
 
 self.addEventListener('fetch', e => {
   const req = e.request;
+  if (req.method === 'GET' && (req.url.startsWith(FONT_CSS) || req.url.startsWith(FONT_FILES))) { e.respondWith(serveFont(req)); return; }
   if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
   if (isHtml(req)) { e.respondWith(servePage(e)); return; }
   // icons, manifest, games.js etc.: saved copy straight away, refreshed in the background
   e.respondWith(caches.open(CACHE).then(async cache => {
     const saved = await cache.match(req, {ignoreSearch: true});
     const net = fetch(req, {cache: 'no-cache'}).then(r => { if (r.ok) cache.put(req, r.clone()); return r; });
-    if (saved) { e.waitUntil(net.catch(() => {})); return saved; }
-    return net;
+    if (saved) { try { e.waitUntil(net.catch(() => {})); } catch {} return saved; }
+    return slow(net, 12000);
   }));
 });
 
