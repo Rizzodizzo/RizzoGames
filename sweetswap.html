@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#fdf1f6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1220" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="games.js" data-game="sweetswap" data-show-when="#home:not(.hidden)" data-hide-when=".over:not(.hidden), #game:not(.hidden)" data-sounds="sfx" data-top="16" data-left="16" data-pill-top="64"></script>
+<script src="games.js" data-game="sweetswap" data-show-when="#title:not(.hidden)" data-hide-when=".over:not(.hidden), #game:not(.hidden), #home:not(.hidden)" data-sounds="sfx" data-top="16" data-left="16" data-pill-top="64"></script>
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,34 +49,85 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;str
 .st3{display:inline-flex;gap:2px}
 .st3 svg{width:14px;height:14px}
 
-/* ================= HOME: the level map ================= */
-.home{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding-top:48px}
-.homeset{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;display:flex;gap:8px}
+/* ================= TITLE SCREEN ================= */
+.title{position:fixed;inset:0;z-index:3;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,26px);
+  padding:calc(env(safe-area-inset-top,0px) + 70px) 20px calc(env(safe-area-inset-bottom,0px) + 30px);
+  background:radial-gradient(120% 70% at 50% 38%,#fff7fb 0,#ffd6e7 38%,#f5b8ff 75%,#c9a2ff 100%)}
+@media (prefers-color-scheme:dark){.title{background:radial-gradient(120% 70% at 50% 38%,#5a2a52 0,#3d1b40 40%,#26123a 75%,#170b26 100%)}}
+.title .rays{position:absolute;left:50%;top:38%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;pointer-events:none;opacity:.35;
+  background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.55) 0 8deg,transparent 8deg 20deg);animation:rays 60s linear infinite;
+  -webkit-mask-image:radial-gradient(circle,#000 0,transparent 55%);mask-image:radial-gradient(circle,#000 0,transparent 55%)}
+@keyframes rays{to{transform:rotate(360deg)}}
+.floaty{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;animation:floaty linear infinite;opacity:.9}
+.floaty svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 8px rgba(120,30,90,.25))}
+@keyframes floaty{from{transform:translate(var(--x),110vh) rotate(0)}to{transform:translate(calc(var(--x) + var(--dx)),-20vh) rotate(var(--r))}}
+.sprinkle{position:absolute;width:6px;height:16px;border-radius:3px;pointer-events:none;opacity:.8;animation:sprk 7s ease-in-out infinite}
+@keyframes sprk{50%{transform:translateY(-10px) rotate(var(--r2))}}
+.logo{position:relative;display:flex;flex-direction:column;align-items:center;line-height:.86;z-index:1}
+.logo .w{display:flex;font-weight:900;font-size:clamp(3.4rem,17vw,6.4rem);letter-spacing:-.02em}
+.logo .w span{display:inline-block;color:var(--c);-webkit-text-stroke:.14em #fff;paint-order:stroke fill;
+  text-shadow:0 .07em 0 color-mix(in srgb,var(--c) 60%,#4a0730),0 .12em 0 #fff,0 .2em .18em rgba(120,20,80,.35);
+  animation:letterIn .7s var(--pop) both,bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms),calc(.8s + var(--i) * 140ms)}
+.logo .w2{margin-top:.05em}
+.logo .w2 span{font-size:1.08em}
+@keyframes letterIn{from{transform:translateY(-120px) scale(.4) rotate(-20deg);opacity:0}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(calc(var(--t) * 1deg))}50%{transform:translateY(-6px) rotate(calc(var(--t) * -1deg))}}
+.logo .tag{margin-top:14px;padding:6px 16px;border-radius:99px;background:rgba(255,255,255,.75);color:#a0285c;font-weight:900;font-size:.95rem;letter-spacing:.04em;box-shadow:0 4px 14px rgba(160,40,92,.18)}
+@media (prefers-color-scheme:dark){.logo .tag{background:rgba(255,255,255,.12);color:#ffc2dc}}
+.demo{position:relative;z-index:1;display:flex;gap:6px;padding:10px;border-radius:22px;background:rgba(255,255,255,.55);box-shadow:0 8px 24px rgba(120,30,90,.18),inset 0 0 0 3px rgba(255,255,255,.8)}
+@media (prefers-color-scheme:dark){.demo{background:rgba(255,255,255,.08);box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 0 0 2px rgba(255,255,255,.12)}}
+.demo i{width:clamp(44px,12vw,60px);aspect-ratio:1;border-radius:16px;background:rgba(255,255,255,.7);display:grid;place-items:center}
+@media (prefers-color-scheme:dark){.demo i{background:rgba(255,255,255,.07)}}
+.demo svg{width:84%;height:84%}
+.demo .sa{animation:swapA 3.2s var(--ease) infinite}
+.demo .sb{animation:swapB 3.2s var(--ease) infinite}
+.demo .pp{animation:popd 3.2s ease infinite}
+@keyframes swapA{0%,30%{transform:none}45%,100%{transform:translateX(calc(100% + 6px))}}
+@keyframes swapB{0%,30%{transform:none}45%,100%{transform:translateX(calc(-100% - 6px))}}
+@keyframes popd{0%,50%{transform:scale(1);opacity:1}62%{transform:scale(1.3);opacity:1}72%,92%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+.bigplay{position:relative;z-index:1;color:#fff;width:min(300px,80vw);padding:18px 20px 16px;font-size:1.7rem;letter-spacing:.02em;border-radius:24px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  box-shadow:0 6px 0 var(--edge),0 14px 30px rgba(176,42,89,.4);animation:breathe 2.2s ease-in-out infinite}
+.bigplay small{font-size:.85rem;font-weight:800;opacity:.92;letter-spacing:0}
+.bigplay::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) -200% 0/250% 100% no-repeat;animation:shine 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04)}}
+@keyframes shine{0%,55%{background-position:-200% 0}100%{background-position:200% 0}}
+.tstats{position:relative;z-index:1;display:flex;gap:10px}
+.tstats div{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.7);font-weight:900;box-shadow:0 3px 10px rgba(120,30,90,.15)}
+@media (prefers-color-scheme:dark){.tstats div{background:rgba(255,255,255,.1)}}
+.tstats svg{width:20px;height:20px}
+@media (prefers-reduced-motion:reduce){.title *,.title{animation:none!important}}
+
+/* ================= THE LEVEL MAP ================= */
+.home{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;background:var(--bg)}
+.mapbar{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 22px;pointer-events:none;
+}
+.mapbar>*{pointer-events:auto}
+.zonepill{flex:1;min-width:0;display:flex;justify-content:center}
+.zonepill span{padding:8px 16px;border-radius:99px;background:var(--za,#e8457c);color:#fff;font-weight:900;font-size:.98rem;box-shadow:0 3px 0 color-mix(in srgb,var(--za,#e8457c) 65%,#000),0 6px 14px var(--shade);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .4s}
 .starchip{height:42px;display:flex;align-items:center;gap:6px;padding:0 14px 0 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px var(--shade);font-weight:900}
 .starchip svg{width:20px;height:20px}
-.hero{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 6px}
-.hero svg{width:auto;height:min(58px,8vh);flex:none;filter:drop-shadow(0 4px 8px var(--shade))}
-.hero h1{margin:0;font-size:clamp(1.5rem,4vh,1.9rem);font-weight:900;letter-spacing:-.01em;white-space:nowrap}
-.map{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px;scrollbar-width:none;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent)}
+.map{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior:contain}
 .map::-webkit-scrollbar{display:none}
 .trail{position:relative;margin:0 auto}
 .trail>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.node{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.3rem;
-  background:var(--panel);color:var(--accent);box-shadow:0 4px 0 var(--line),0 6px 14px var(--shade);transition:transform .15s}
+.node{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.4rem;color:#fff;
+  -webkit-text-stroke:5px color-mix(in srgb,var(--za) 70%,#000);paint-order:stroke fill;
+  background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0 12%,rgba(255,255,255,0) 30%),radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--za) 80%,#fff),var(--za));
+  box-shadow:0 0 0 4px #fff,0 5px 0 4px color-mix(in srgb,var(--za) 60%,#000),0 10px 18px rgba(0,0,0,.25);transition:transform .15s}
 .node:active{transform:scale(.92)}
-.node.done{background:linear-gradient(180deg,var(--hi),var(--accent));color:var(--onaccent);box-shadow:0 4px 0 var(--edge),0 6px 14px var(--shade)}
-.node.locked{background:var(--soft);color:var(--muted);box-shadow:0 3px 0 var(--line);cursor:default}
-.node.locked svg.lk{width:22px;height:22px}
-.node.cur{width:74px;height:74px;margin:-37px 0 0 -37px;font-size:1.55rem;background:var(--panel);color:var(--accent);box-shadow:0 0 0 5px var(--accent),0 6px 18px var(--shade)}
-.node.cur::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--accent);opacity:.5;animation:ping 1.6s var(--ease) infinite}
-@keyframes ping{0%{transform:scale(.85);opacity:.6}100%{transform:scale(1.25);opacity:0}}
-@media (prefers-reduced-motion:reduce){.node.cur::after{animation:none}}
-.node .st3{position:absolute;bottom:-17px;left:50%;translate:-50% 0}
-.node .st3 svg{width:15px;height:15px}
-.trail .end{position:absolute;left:50%;translate:-50% 0;text-align:center;color:var(--muted);font-weight:800;font-size:.9rem;width:80%}
-.play{flex:none;margin-top:10px;padding:15px;font-size:1.2rem;display:flex;flex-direction:column;align-items:center;gap:1px;width:100%}
-.play small{font-size:.78rem;font-weight:800;opacity:.9}
+.node.locked{-webkit-text-stroke:0;color:#9b8aa0;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.7) 0 12%,rgba(255,255,255,0) 30%),#e6dce8;box-shadow:0 0 0 4px rgba(255,255,255,.8),0 4px 0 4px #c4b6c8,0 8px 14px rgba(0,0,0,.15);cursor:default}
+.node.locked svg.lk{width:24px;height:24px}
+.node.cur{width:78px;height:78px;margin:-39px 0 0 -39px;font-size:1.7rem}
+.node.cur::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:4px solid #fff;opacity:.7;animation:ping 1.6s var(--ease) infinite}
+@keyframes ping{0%{transform:scale(.85);opacity:.8}100%{transform:scale(1.3);opacity:0}}
+.node .st3{position:absolute;bottom:-20px;left:50%;translate:-50% 0;padding:2px 6px;border-radius:99px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.node .st3 svg{width:14px;height:14px}
+.me{position:absolute;width:46px;height:46px;margin:-96px 0 0 -23px;pointer-events:none;animation:hop 1.1s ease-in-out infinite;filter:drop-shadow(0 6px 6px rgba(0,0,0,.3));z-index:2}
+.me svg{width:100%;height:100%}
+@keyframes hop{50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.node.cur::after,.me{animation:none}}
+.mapplay{color:#fff;position:absolute;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);translate:-50% 0;width:min(340px,calc(100% - 32px));padding:14px;font-size:1.25rem;display:flex;flex-direction:column;align-items:center;gap:1px}
+.mapplay small{font-size:.8rem;font-weight:800;opacity:.92}
 
 /* ================= THE LEVEL ================= */
 .game{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;align-items:center}
@@ -100,7 +151,14 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;str
 .sbar .mk.on{filter:none;animation:bump .4s var(--pop)}
 .scorebar b{min-width:64px;text-align:right;font-weight:900;font-size:1.1rem;font-variant-numeric:tabular-nums}
 .stage{flex:1;min-height:0;width:100%;display:grid;place-items:center;position:relative}
-.board{position:relative;touch-action:none;border-radius:18px;background:var(--boardbg);padding:6px;box-sizing:content-box}
+.board{position:relative;touch-action:none;border-radius:24px;padding:6px;box-sizing:content-box;border:8px solid transparent;
+  background:linear-gradient(color-mix(in srgb,var(--panel) 72%,transparent),color-mix(in srgb,var(--panel) 72%,transparent)) padding-box,repeating-linear-gradient(45deg,var(--za,#e8457c) 0 10px,color-mix(in srgb,var(--zb,#ffd0e0) 60%,#fff) 10px 20px) border-box;
+  box-shadow:0 10px 30px var(--shade),0 0 0 3px rgba(255,255,255,.6)}
+body.inzone{background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--zb) 70%,var(--bg)),var(--bg) 70%),var(--bg)}
+@media (prefers-color-scheme:dark){body.inzone{background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--za) 30%,var(--bg)),var(--bg) 70%),var(--bg)}}
+body.inzone .movesbox{background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.5) 0 10%,transparent 30%),linear-gradient(180deg,color-mix(in srgb,var(--za) 70%,#fff),var(--za));box-shadow:0 4px 0 color-mix(in srgb,var(--za) 60%,#000),0 6px 14px var(--shade)}
+body.inzone .sbar i{background:linear-gradient(90deg,var(--za),color-mix(in srgb,var(--za) 50%,#fff))}
+.gfoot .lvl{padding:6px 14px;border-radius:99px;background:var(--za,#e8457c);color:#fff!important}
 .board .lay{position:absolute;left:6px;top:6px}
 .cell{position:absolute;border-radius:22%}
 .jelly{position:absolute;border-radius:24%;background:rgba(255,120,190,.42);box-shadow:inset 0 0 0 2px rgba(255,90,160,.55),inset 0 -6px 10px rgba(255,255,255,.25);transition:opacity .3s,transform .3s}
@@ -205,20 +263,35 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;str
   </defs>
 </svg>
 
-<!-- ================= HOME ================= -->
-<div class="home" id="home">
-  <div class="homeset"><div class="starchip" id="starChip" aria-label="Stars"><svg viewBox="0 0 24 24"><use href="#starIc"/></svg><span id="starN">0</span></div></div>
-  <div class="hero" role="img" aria-label="Sweet Swap">
-    <svg viewBox="0 0 132 56" aria-hidden="true" overflow="visible">
-      <svg x="0" y="10" width="40" height="40" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(-14 50 50)"><use href="#sw0"/></g></svg>
-      <svg x="28" y="0" width="44" height="44" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(8 50 50)"><use href="#sw2"/></g></svg>
-      <svg x="60" y="12" width="40" height="40" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(-6 50 50)"><use href="#sw4"/></g></svg>
-      <svg x="90" y="4" width="42" height="42" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(12 50 50)"><use href="#sw5"/></g></svg>
-    </svg>
-    <h1>Sweet Swap</h1>
+<!-- ================= TITLE ================= -->
+<div class="title" id="title">
+  <div class="rays"></div>
+  <div id="floaties"></div>
+  <div class="logo" role="img" aria-label="Sweet Swap">
+    <div class="w" aria-hidden="true"><span style="--c:#ff4f86;--i:0;--t:-3">S</span><span style="--c:#ff9a1f;--i:1;--t:2">w</span><span style="--c:#ffc400;--i:2;--t:-2">e</span><span style="--c:#2fc163;--i:3;--t:3">e</span><span style="--c:#3b8bf6;--i:4;--t:-2">t</span></div>
+    <div class="w w2" aria-hidden="true"><span style="--c:#a24ef0;--i:5;--t:3">S</span><span style="--c:#ff4f86;--i:6;--t:-3">w</span><span style="--c:#ff9a1f;--i:7;--t:2">a</span><span style="--c:#3b8bf6;--i:8;--t:-2">p</span></div>
+    <div class="tag">Match · Blast · Collect</div>
+  </div>
+  <div class="demo" aria-hidden="true">
+    <i><svg viewBox="0 0 100 100" class="pp"><use href="#sw5"/></svg></i>
+    <i><svg viewBox="0 0 100 100" class="pp"><use href="#sw5"/></svg></i>
+    <i><svg viewBox="0 0 100 100" class="sa"><use href="#sw2"/></svg></i>
+    <i><svg viewBox="0 0 100 100" class="sb pp"><use href="#sw5"/></svg></i>
+    <i><svg viewBox="0 0 100 100"><use href="#sw4"/></svg></i>
+  </div>
+  <button class="primary bigplay" id="titlePlay">Play<small id="titleSub">Level 1</small></button>
+  <div class="tstats"><div><svg viewBox="0 0 24 24"><use href="#starIc"/></svg><span id="tStars">0</span> / 180</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg><span id="tLevels">0</span> / 60</div></div>
+</div>
+
+<!-- ================= THE LEVEL MAP ================= -->
+<div class="home hidden" id="home">
+  <div class="mapbar">
+    <button class="iconbtn" id="mapBack" aria-label="Back to the title"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="zonepill"><span id="zoneName">Strawberry Fields</span></div>
+    <div class="starchip" id="starChip" aria-label="Stars"><svg viewBox="0 0 24 24"><use href="#starIc"/></svg><span id="starN">0</span></div>
   </div>
   <div class="map" id="map"><div class="trail" id="trail"></div></div>
-  <button class="primary play" id="playBtn">Play<small id="playSub"></small></button>
+  <button class="primary mapplay" id="playBtn">Play<small id="playSub"></small></button>
 </div>
 
 <!-- ================= THE LEVEL ================= -->
@@ -712,32 +785,160 @@ const Sound = (() => {
 })();
 
 /* ======================================================================
-   HOME: the level map
+   THE TITLE SCREEN
    ====================================================================== */
+(() => {   // sweets drifting up the screen, and sprinkles
+  const box = $('#floaties'), R = makeRng(7), cols = ['#ff4f86', '#ffc400', '#2fc163', '#3b8bf6', '#a24ef0', '#ff9a1f', '#fff'];
+  let html = '';
+  for (let k = 0; k < 14; k++) {
+    const size = 34 + R() * 46, dur = 14 + R() * 14;
+    html += `<div class="floaty" style="width:${size}px;height:${size}px;--x:${(R() * 100).toFixed(1)}vw;--dx:${((R() - .5) * 30).toFixed(1)}vw;--r:${Math.round((R() - .5) * 540)}deg;animation-duration:${dur.toFixed(1)}s;animation-delay:${(-R() * dur).toFixed(1)}s;opacity:${(.55 + R() * .4).toFixed(2)}"><svg viewBox="0 0 100 100"><use href="#${k % 7 === 6 ? 'prism' : 'sw' + (k % 6)}"/></svg></div>`;
+  }
+  for (let k = 0; k < 26; k++) html += `<i class="sprinkle" style="left:${(R() * 100).toFixed(1)}%;top:${(R() * 100).toFixed(1)}%;background:${cols[k % cols.length]};transform:rotate(${Math.round(R() * 180)}deg);--r2:${Math.round(R() * 90)}deg;animation-delay:${(-R() * 7).toFixed(1)}s"></i>`;
+  box.innerHTML = html;
+})();
+function renderTitle() {
+  const next = Math.min(prog.level, LEVEL_COUNT);
+  $('#titleSub').textContent = prog.level > 1 ? `Carry on · Level ${next}` : 'Start at Level 1';
+  $('#tStars').textContent = totalStars();
+  $('#tLevels').textContent = Math.min(LEVEL_COUNT, Object.keys(prog.stars).length);
+}
+function showTitle() { $('#home').classList.add('hidden'); $('#title').classList.remove('hidden'); renderTitle(); }
+function showMap() { $('#title').classList.add('hidden'); $('#home').classList.remove('hidden'); renderMap(); }
+$('#titlePlay').onclick = () => { Sound.made(); showMap(); };
+$('#mapBack').onclick = () => { Sound.tap(); showTitle(); };
+
+/* ======================================================================
+   THE LEVEL MAP: a candy road winding up through six lands, ten levels each
+   ====================================================================== */
+const ZONES = [
+  {name: 'Strawberry Fields', a: '#ff4f86', b: '#ffd0e0', deco: ['lolly', 'tree', 'drop', 'cane']},
+  {name: 'Lemon Grove', a: '#f2a900', b: '#fff1b8', deco: ['tree', 'lolly', 'drop', 'swirl']},
+  {name: 'Mint Meadow', a: '#22b45a', b: '#c9f7d9', deco: ['drop', 'tree', 'cane', 'lolly']},
+  {name: 'Blueberry Bay', a: '#3b82f6', b: '#cfe3ff', deco: ['swirl', 'drop', 'lolly', 'cloud']},
+  {name: 'Grape Hills', a: '#a24ef0', b: '#ead6ff', deco: ['tree', 'drop', 'swirl', 'cane']},
+  {name: 'Cocoa Peaks', a: '#b4632a', b: '#f6dcc3', deco: ['cake', 'drop', 'lolly', 'tree']},
+];
+const zoneOf = L => ZONES[Math.min(ZONES.length - 1, Math.floor((L - 1) / 10))];
 const lock = '<svg class="ic lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const ROW = 92;
+const ROW = 104, MAP_TOP = 260, MAP_BOTTOM = 190;
+// scenery, drawn in place (x, y the bottom middle; s the size)
+function deco(kind, x, y, s, z, R) {
+  const a = z.a, light = z.b, pick = arr => arr[Math.floor(R() * arr.length)];
+  const sweetCol = pick(['#ff4f86', '#ffc400', '#2fc163', '#3b8bf6', '#a24ef0', '#ff9a1f']);
+  const sh = `<ellipse cx="${x}" cy="${y}" rx="${s * .42}" ry="${s * .1}" fill="rgba(0,0,0,.12)"/>`;
+  if (kind === 'lolly') return sh + `<rect x="${x - s * .04}" y="${y - s * .9}" width="${s * .08}" height="${s * .9}" rx="${s * .04}" fill="#fff" stroke="rgba(0,0,0,.12)"/>
+    <circle cx="${x}" cy="${y - s * .9}" r="${s * .3}" fill="${sweetCol}" stroke="rgba(0,0,0,.15)" stroke-width="2"/>
+    <path d="M${x} ${y - s * .9}m${-s * .18} 0a${s * .18} ${s * .18} 0 1 1 ${s * .18} ${s * .18}a${s * .1} ${s * .1} 0 1 1 ${-s * .1} ${-s * .1}" fill="none" stroke="#fff" stroke-width="${s * .06}" stroke-linecap="round" opacity=".85"/>`;
+  if (kind === 'tree') return sh + `<rect x="${x - s * .06}" y="${y - s * .5}" width="${s * .12}" height="${s * .5}" rx="${s * .05}" fill="#fff" stroke="rgba(0,0,0,.1)"/><path d="M${x - s * .06} ${y - s * .4}l${s * .12} -${s * .08}M${x - s * .06} ${y - s * .22}l${s * .12} -${s * .08}" stroke="${a}" stroke-width="${s * .04}"/>
+    <circle cx="${x - s * .2}" cy="${y - s * .62}" r="${s * .22}" fill="${light}" stroke="${a}" stroke-opacity=".35" stroke-width="2"/><circle cx="${x + s * .2}" cy="${y - s * .64}" r="${s * .22}" fill="${light}" stroke="${a}" stroke-opacity=".35" stroke-width="2"/><circle cx="${x}" cy="${y - s * .8}" r="${s * .27}" fill="${light}" stroke="${a}" stroke-opacity=".35" stroke-width="2"/>
+    <circle cx="${x - s * .08}" cy="${y - s * .88}" r="${s * .07}" fill="#fff" opacity=".8"/>${[0, 1, 2].map(k => `<circle cx="${x + (k - 1) * s * .18}" cy="${y - s * (.6 + (k % 2) * .18)}" r="${s * .035}" fill="${pick(['#ff4f86', '#ffc400', '#3b8bf6', '#2fc163'])}"/>`).join('')}`;
+  if (kind === 'drop') return sh + `<path d="M${x - s * .36} ${y}a${s * .36} ${s * .4} 0 0 1 ${s * .72} 0z" fill="${sweetCol}" stroke="rgba(0,0,0,.15)" stroke-width="2"/><ellipse cx="${x - s * .12}" cy="${y - s * .26}" rx="${s * .08}" ry="${s * .05}" fill="#fff" opacity=".7"/>${[0, 1, 2, 3].map(k => `<circle cx="${x + (R() - .5) * s * .5}" cy="${y - s * (.08 + R() * .22)}" r="${s * .025}" fill="#fff" opacity=".8"/>`).join('')}`;
+  if (kind === 'cane') return sh + `<path d="M${x} ${y}V${y - s * .7}a${s * .16} ${s * .16} 0 0 1 ${s * .32} 0" fill="none" stroke="#fff" stroke-width="${s * .14}" stroke-linecap="round"/><path d="M${x} ${y}V${y - s * .7}a${s * .16} ${s * .16} 0 0 1 ${s * .32} 0" fill="none" stroke="${a}" stroke-width="${s * .14}" stroke-dasharray="${s * .08} ${s * .08}"/>`;
+  if (kind === 'swirl') return sh + `<circle cx="${x}" cy="${y - s * .3}" r="${s * .3}" fill="#fff" stroke="rgba(0,0,0,.12)" stroke-width="2"/>${[0, 1, 2, 3, 4, 5].map(k => `<path d="M${x} ${y - s * .3}L${x + Math.cos(k * 1.047) * s * .3} ${y - s * .3 + Math.sin(k * 1.047) * s * .3}A${s * .3} ${s * .3} 0 0 1 ${x + Math.cos(k * 1.047 + .52) * s * .3} ${y - s * .3 + Math.sin(k * 1.047 + .52) * s * .3}z" fill="${a}" opacity=".85"/>`).join('')}<circle cx="${x}" cy="${y - s * .3}" r="${s * .06}" fill="#fff"/>`;
+  if (kind === 'cloud') return `<g opacity=".85"><circle cx="${x - s * .25}" cy="${y - s * .3}" r="${s * .2}" fill="#fff"/><circle cx="${x + s * .05}" cy="${y - s * .4}" r="${s * .26}" fill="#fff"/><circle cx="${x + s * .3}" cy="${y - s * .28}" r="${s * .18}" fill="#fff"/><rect x="${x - s * .45}" y="${y - s * .3}" width="${s * .9}" height="${s * .18}" rx="${s * .09}" fill="#fff"/></g>`;
+  if (kind === 'cake') return sh + `<rect x="${x - s * .32}" y="${y - s * .34}" width="${s * .64}" height="${s * .34}" rx="${s * .06}" fill="#8a4a1f"/><path d="M${x - s * .34} ${y - s * .32}q${s * .17} ${s * .14} ${s * .34} 0t${s * .34} 0v-${s * .1}h-${s * .68}z" fill="#fff4e6"/><circle cx="${x}" cy="${y - s * .5}" r="${s * .08}" fill="#ef3b5d"/>`;
+  return '';
+}
 function renderMap() {
-  const trail = $('#trail'), w = Math.min($('#map').clientWidth - 32, 460) || 320, amp = Math.min(110, w / 2 - 44);
-  const pos = L => ({x: w / 2 + Math.sin(L * .85) * amp, y: 56 + (L - 1) * ROW});
-  trail.style.width = w + 'px'; trail.style.height = (56 + LEVEL_COUNT * ROW + 40) + 'px';
-  let d = '';
-  for (let L = 1; L <= LEVEL_COUNT; L++) {
-    const p = pos(L);
-    if (L === 1) d += `M${p.x} ${p.y}`;
-    else { const q = pos(L - 1), my = (p.y + q.y) / 2; d += `C${q.x} ${my} ${p.x} ${my} ${p.x} ${p.y}`; }
+  const map = $('#map'), trail = $('#trail'), w = Math.min(map.clientWidth || 360, 620), amp = Math.min(118, w / 2 - 60);
+  const H = MAP_TOP + (LEVEL_COUNT - 1) * ROW + MAP_BOTTOM;
+  const yOf = L => H - MAP_BOTTOM - (L - 1) * ROW, xOf = L => w / 2 + Math.sin(L * .78 + .4) * amp;
+  const pos = L => ({x: xOf(L), y: yOf(L)});
+  trail.style.width = w + 'px'; trail.style.height = H + 'px';
+  // the road: from a start sign at the bottom, through every level, to the castle at the top
+  const pts = [{x: w / 2, y: H - 40}];
+  for (let L = 1; L <= LEVEL_COUNT; L++) pts.push(pos(L));
+  pts.push({x: w / 2, y: 158});
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let k = 1; k < pts.length; k++) { const p = pts[k], q = pts[k - 1], my = (p.y + q.y) / 2; d += `C${q.x} ${my} ${p.x} ${my} ${p.x} ${p.y}`; }
+  // the lands' colours, blending into each other
+  const stops = [];
+  ZONES.forEach((z, k) => {
+    const lo = yOf(k * 10 + 1) + ROW / 2, hi = yOf(k * 10 + 10) - ROW / 2;
+    stops.push(`<stop offset="${(Math.max(0, hi) / H).toFixed(4)}" stop-color="${z.b}"/>`, `<stop offset="${(Math.min(H, lo) / H).toFixed(4)}" stop-color="${z.b}"/>`);
+  });
+  stops.reverse();
+  const R = makeRng(4242);
+  let scenery = '';
+  // scenery on both sides of the road, a few per row, never on the road itself
+  const roadX = y => { const L = 1 + (H - MAP_BOTTOM - y) / ROW; return L < 1 || L > LEVEL_COUNT ? w / 2 : w / 2 + Math.sin(L * .78 + .4) * amp; };
+  const placed = [];
+  for (let y = H - 30; y > 150; y -= 38) {
+    const L = Math.max(1, Math.min(LEVEL_COUNT, Math.round(1 + (H - MAP_BOTTOM - y) / ROW))), z = zoneOf(L);
+    for (let t = 0; t < 3; t++) {
+      const x = 16 + R() * (w - 32), s = 34 + R() * 30;
+      if (Math.abs(x - roadX(y)) < 62 + s * .4 || Math.abs(x - roadX(y - s * .5)) < 62 + s * .4) continue;
+      if (placed.some(p => Math.abs(p[0] - x) < (p[2] + s) * .45 && Math.abs(p[1] - y) < (p[2] + s) * .45)) continue;
+      placed.push([x, y, s]);
+      scenery += deco(z.deco[Math.floor(R() * z.deco.length)], x, y, s, z, R);
+      break;
+    }
+    // sprinkles
+    for (let t = 0; t < 2; t++) { const x = R() * w, yy = y + R() * 30; if (Math.abs(x - roadX(yy)) > 40) scenery += `<rect x="${x}" y="${yy}" width="4" height="11" rx="2" fill="${['#ff4f86', '#ffc400', '#3b8bf6', '#2fc163', '#a24ef0', '#fff'][Math.floor(R() * 6)]}" transform="rotate(${Math.round(R() * 180)} ${x} ${yy})" opacity=".7"/>`; }
   }
-  let html = `<svg aria-hidden="true"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="var(--panel)" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/></svg>`;
+  // a sign where each land begins
+  let signs = '';
+  ZONES.forEach((z, k) => {
+    const L = k * 10 + 1, y = yOf(L) + ROW * .5, left = xOf(L) > w / 2, sx = left ? 18 : w - 18 - 150;
+    signs += `<g><rect x="${sx + 22}" y="${y - 6}" width="6" height="34" fill="#c9a27a"/><rect x="${sx + 122}" y="${y - 6}" width="6" height="34" fill="#c9a27a"/>
+      <rect x="${sx}" y="${y - 30}" width="150" height="34" rx="12" fill="${z.a}" stroke="#fff" stroke-width="3"/>
+      <text x="${sx + 75}" y="${y - 7.5}" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="15" fill="#fff">${z.name}</text></g>`;
+  });
+  // the castle at the end
+  const cx = w / 2, cy = 150;
+  const castle = `<g transform="translate(${cx} ${cy})">
+    <ellipse cx="0" cy="8" rx="96" ry="14" fill="rgba(0,0,0,.12)"/>
+    <rect x="-70" y="-60" width="34" height="68" rx="6" fill="#ffd0e0" stroke="#ff4f86" stroke-width="3"/><rect x="36" y="-60" width="34" height="68" rx="6" fill="#ffd0e0" stroke="#ff4f86" stroke-width="3"/>
+    <rect x="-42" y="-44" width="84" height="52" rx="6" fill="#fff0f6" stroke="#ff4f86" stroke-width="3"/>
+    <path d="M-76-58L-53-96-30-58zM30-58L53-96 76-58z" fill="#a24ef0" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-48-42L0-100 48-42z" fill="#ff4f86" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-16 8v-26a16 16 0 0 1 32 0v26z" fill="#b4632a" stroke="#fff" stroke-width="3"/>
+    <circle cx="-53" cy="-34" r="7" fill="#fff" stroke="#ff4f86" stroke-width="2"/><circle cx="53" cy="-34" r="7" fill="#fff" stroke="#ff4f86" stroke-width="2"/>
+    <path d="M0-100v-18" stroke="#6b4a2e" stroke-width="3"/><path d="M0-118l18 6-18 6z" fill="#ffc400"/>
+    <path d="M-53-96v-12M53-96v-12" stroke="#6b4a2e" stroke-width="2.5"/><path d="M-53-108l11 4-11 4zM53-108l11 4-11 4z" fill="#2fc163"/>
+    ${[-60, -30, 0, 30, 60].map((x, k) => `<circle cx="${x}" cy="-${44 + (k % 2) * 16}" r="4" fill="${['#ffc400', '#3b8bf6', '#2fc163', '#ff9a1f', '#a24ef0'][k]}"/>`).join('')}</g>`;
+  const start = `<g transform="translate(${w / 2} ${H - 34})"><rect x="-44" y="-20" width="88" height="34" rx="12" fill="#fff" stroke="${ZONES[0].a}" stroke-width="3"/><text x="0" y="3" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="16" fill="${ZONES[0].a}">START</text></g>`;
+  const done = Math.min(prog.level, LEVEL_COUNT);
+  // the stretch of road you've travelled gets a trail of dots in each land's colour
+  let lit = 'M' + pts[0].x + ' ' + pts[0].y;
+  for (let k = 1; k <= done && k < pts.length; k++) { const p = pts[k], q = pts[k - 1], my = (p.y + q.y) / 2; lit += `C${q.x} ${my} ${p.x} ${my} ${p.x} ${p.y}`; }
+  const litStops = ZONES.map((z, k) => `<stop offset="${(yOf(k * 10 + 5) / H).toFixed(3)}" stop-color="${z.a}"/>`).reverse().join('');
+  let svg = `<svg viewBox="0 0 ${w} ${H}" aria-hidden="true">
+    <defs><linearGradient id="landG" x1="0" y1="0" x2="0" y2="1">${stops.join('')}</linearGradient>
+      <linearGradient id="litG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}">${litStops}</linearGradient>
+      <pattern id="dotsP" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.2" fill="#fff" opacity=".45"/><circle cx="17" cy="17" r="1.6" fill="#fff" opacity=".35"/></pattern></defs>
+    <rect width="${w}" height="${H}" fill="url(#landG)"/><rect width="${w}" height="${H}" fill="url(#dotsP)"/>
+    ${scenery}${signs}${castle}
+    <path d="${d}" fill="none" stroke="rgba(0,0,0,.1)" stroke-width="50" stroke-linecap="round" transform="translate(0 6)"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-width="48" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#ff6b9a" stroke-width="48" stroke-dasharray="14 14"/>
+    <path d="${d}" fill="none" stroke="#fff7ec" stroke-width="34" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#f3d9c2" stroke-width="34" stroke-dasharray="2 22" stroke-linecap="round" opacity=".7"/>
+    <path d="${lit}" fill="none" stroke="url(#litG)" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 18" opacity=".9"/>
+    ${start}</svg>`;
+  let html = svg;
   for (let L = 1; L <= LEVEL_COUNT; L++) {
-    const p = pos(L), st = prog.stars[L] || 0, locked = L > prog.level, cur = L === prog.level && !prog.stars[L];
-    html += `<button class="node${locked ? ' locked' : cur ? ' cur' : st ? ' done' : ''}" data-l="${L}" style="left:${p.x}px;top:${p.y}px" aria-label="Level ${L}${locked ? ', locked' : st ? `, ${st} stars` : ''}">${locked ? lock : L}${st ? `<span class="st3">${[1, 2, 3].map(k => star(k <= st)).join('')}</span>` : ''}</button>`;
+    const p = pos(L), st = prog.stars[L] || 0, locked = L > prog.level, cur = L === done && !prog.stars[L], z = zoneOf(L);
+    html += `<button class="node${locked ? ' locked' : ''}${cur ? ' cur' : ''}" data-l="${L}" style="left:${p.x}px;top:${p.y}px;--za:${z.a}" aria-label="Level ${L}${locked ? ', locked' : st ? `, ${st} stars` : ''}">${locked ? lock : L}${st ? `<span class="st3">${[1, 2, 3].map(k => star(k <= st)).join('')}</span>` : ''}</button>`;
   }
-  html += `<div class="end" style="top:${56 + LEVEL_COUNT * ROW - 10}px">${prog.level > LEVEL_COUNT ? 'Every level done! Go back for three stars on each.' : ''}</div>`;
+  const mp = pos(done);
+  html += `<div class="me" style="left:${mp.x}px;top:${mp.y}px"><svg viewBox="0 0 100 100"><use href="#sw5"/></svg></div>`;
   trail.innerHTML = html;
   $('#starN').textContent = totalStars();
-  const next = Math.min(prog.level, LEVEL_COUNT);
-  $('#playSub').textContent = `Level ${next}`;
-  requestAnimationFrame(() => { const m = $('#map'); m.scrollTop = Math.max(0, pos(next).y - m.clientHeight / 2); });
+  $('#playSub').textContent = `Level ${done} · ${zoneOf(done).name}`;
+  map._yOf = yOf; map._H = H;
+  requestAnimationFrame(() => { map.scrollTop = Math.max(0, mp.y - map.clientHeight * .55); mapZone(); });
 }
+// the name of the land you're looking at
+function mapZone() {
+  const map = $('#map'); if (!map._yOf) return;
+  const mid = map.scrollTop + map.clientHeight * .55, L = Math.max(1, Math.min(LEVEL_COUNT, Math.round(1 + (map._H - MAP_BOTTOM - mid) / ROW))), z = zoneOf(L);
+  const pill = $('#zoneName');
+  if (pill.textContent !== z.name) pill.textContent = z.name;
+  pill.style.setProperty('--za', z.a);
+}
+$('#map').addEventListener('scroll', mapZone, {passive: true});
 $('#trail').addEventListener('click', e => {
   const b = e.target.closest('.node'); if (!b || b.classList.contains('locked')) return;
   Sound.tap(); startLevel(+b.dataset.l);
@@ -754,7 +955,9 @@ function startLevel(L) {
   const lv = levelDef(L);
   G = {L, lv, b: new Board(lv, (Math.random() * 1e9) | 0), busy: true, sel: -1, els: new Map(), extra: false, over: false, hintT: 0, shownScore: 0};
   $('#home').classList.add('hidden'); $('#game').classList.remove('hidden');
-  $('#lvlName').textContent = `Level ${L}`;
+  const z = zoneOf(L);
+  $('#lvlName').textContent = `Level ${L} · ${z.name}`;
+  document.body.style.setProperty('--za', z.a); document.body.style.setProperty('--zb', z.b); document.body.classList.add('inzone');
   buildBoard(); renderHud(true);
   intro();
 }
@@ -783,7 +986,7 @@ function intro() {
 /* ---------- drawing the board ---------- */
 let S = 44;
 function layout() {
-  const b = G.b, st = $('#stage'), aw = Math.min(innerWidth - 20, 572) - 12, ah = st.clientHeight - 16;
+  const b = G.b, st = $('#stage'), aw = Math.min(innerWidth - 20, 572) - 12 - 16, ah = st.clientHeight - 16 - 16;
   S = Math.max(26, Math.floor(Math.min(aw / b.W, ah / b.H, 70)));
   boardEl.style.width = b.W * S + 'px'; boardEl.style.height = b.H * S + 'px';
   boardEl.querySelectorAll('.lay,.fxl').forEach(l => { l.style.width = b.W * S + 'px'; l.style.height = b.H * S + 'px'; });
@@ -1156,11 +1359,11 @@ addEventListener('keydown', e => {
 });
 function goHome() {
   if (G) clearHint();
-  G = null; $('#ov').classList.add('hidden'); $('#game').classList.add('hidden'); $('#home').classList.remove('hidden');
-  renderMap();
+  G = null; $('#ov').classList.add('hidden'); $('#game').classList.add('hidden'); document.body.classList.remove('inzone');
+  showMap();
 }
 
-renderMap();
+renderTitle();
 
 /* ---------- Rizzo Games hooks (menu, updates) ---------- */
 window.RizzoHooks = {
