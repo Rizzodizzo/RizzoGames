@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Sweet Swap</title>
+<meta name="theme-color" content="#fdf1f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1220" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="games.js" data-game="sweetswap" data-show-when="#home:not(.hidden)" data-hide-when=".over:not(.hidden), #game:not(.hidden)" data-sounds="sfx" data-top="16" data-left="16" data-pill-top="64"></script>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sweet Swap">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ======================================================================
+   COLOURS: light or dark, following the device. Pink for the game; every
+   sweet has its own colour and shape (in the pictures at the bottom).
+   ====================================================================== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--pop:cubic-bezier(.3,1.6,.5,1);
+  --bg:#fdf1f6;--bg2:#f3e8ff;--panel:#ffffff;--ink:#2b1a26;--muted:#8a6f80;--line:#f0dde7;--soft:#f9e6ef;
+  --accent:#e8457c;--hi:#ff7aa5;--edge:#b02a59;--onaccent:#ffffff;--shade:rgba(120,30,70,.12);--ok:#16a34a;--bad:#e5484d;--gold:#f5b400;
+  --tile:rgba(255,255,255,.78);--tile2:rgba(255,255,255,.58);--boardbg:rgba(232,69,124,.10);
+  --rz-btn-bg:var(--panel);--rz-btn-fg:var(--accent);--rz-btn-border:1px solid var(--line);--rz-btn-radius:12px;--rz-btn-shadow:0 2px 8px var(--shade);--rz-btn-size:42px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#1b1220;--bg2:#24142e;--panel:#2a1d30;--ink:#f8ecf3;--muted:#c0a3b5;--line:#43304c;--soft:#36263d;
+  --accent:#ff5c93;--hi:#ff8ab3;--edge:#a8234f;--onaccent:#2a0614;--shade:rgba(0,0,0,.45);--ok:#2fd06b;--bad:#ff5a5f;--gold:#ffc83d;
+  --tile:rgba(255,255,255,.10);--tile2:rgba(255,255,255,.06);--boardbg:rgba(255,92,147,.10)}}
+*{box-sizing:border-box}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);
+  font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.iconbtn{width:42px;height:42px;border-radius:12px;display:inline-grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px var(--shade);color:var(--accent)}
+.iconbtn:active{transform:scale(.94)}
+.primary{background:linear-gradient(180deg,var(--hi),var(--accent));color:var(--onaccent);box-shadow:0 4px 0 var(--edge),0 8px 18px var(--shade);border-radius:16px;font-weight:900}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.secondary{background:var(--soft);border-radius:16px;font-weight:900}
+.st3{display:inline-flex;gap:2px}
+.st3 svg{width:14px;height:14px}
+
+/* ================= HOME: the level map ================= */
+.home{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding-top:48px}
+.homeset{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;display:flex;gap:8px}
+.starchip{height:42px;display:flex;align-items:center;gap:6px;padding:0 14px 0 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px var(--shade);font-weight:900}
+.starchip svg{width:20px;height:20px}
+.hero{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 6px}
+.hero svg{width:auto;height:min(58px,8vh);flex:none;filter:drop-shadow(0 4px 8px var(--shade))}
+.hero h1{margin:0;font-size:clamp(1.5rem,4vh,1.9rem);font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+.map{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent)}
+.map::-webkit-scrollbar{display:none}
+.trail{position:relative;margin:0 auto}
+.trail>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.node{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.3rem;
+  background:var(--panel);color:var(--accent);box-shadow:0 4px 0 var(--line),0 6px 14px var(--shade);transition:transform .15s}
+.node:active{transform:scale(.92)}
+.node.done{background:linear-gradient(180deg,var(--hi),var(--accent));color:var(--onaccent);box-shadow:0 4px 0 var(--edge),0 6px 14px var(--shade)}
+.node.locked{background:var(--soft);color:var(--muted);box-shadow:0 3px 0 var(--line);cursor:default}
+.node.locked svg.lk{width:22px;height:22px}
+.node.cur{width:74px;height:74px;margin:-37px 0 0 -37px;font-size:1.55rem;background:var(--panel);color:var(--accent);box-shadow:0 0 0 5px var(--accent),0 6px 18px var(--shade)}
+.node.cur::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid var(--accent);opacity:.5;animation:ping 1.6s var(--ease) infinite}
+@keyframes ping{0%{transform:scale(.85);opacity:.6}100%{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.node.cur::after{animation:none}}
+.node .st3{position:absolute;bottom:-17px;left:50%;translate:-50% 0}
+.node .st3 svg{width:15px;height:15px}
+.trail .end{position:absolute;left:50%;translate:-50% 0;text-align:center;color:var(--muted);font-weight:800;font-size:.9rem;width:80%}
+.play{flex:none;margin-top:10px;padding:15px;font-size:1.2rem;display:flex;flex-direction:column;align-items:center;gap:1px;width:100%}
+.play small{font-size:.78rem;font-weight:800;opacity:.9}
+
+/* ================= THE LEVEL ================= */
+.game{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;align-items:center}
+.game .stage{margin:0 -10px;width:calc(100% + 20px)}
+.gtop{width:100%;display:flex;align-items:stretch;gap:8px}
+.movesbox{flex:none;min-width:64px;padding:4px 10px;border-radius:16px;background:linear-gradient(180deg,var(--hi),var(--accent));color:var(--onaccent);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 var(--edge),0 6px 14px var(--shade);line-height:1}
+.movesbox b{font-size:1.7rem;font-weight:900}
+.movesbox small{font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.9;margin-top:2px}
+.movesbox.low{animation:throb 1s infinite}
+@keyframes throb{50%{transform:scale(1.07)}}
+.goals{flex:1;min-width:0;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;align-content:center}
+.goal{display:flex;align-items:center;gap:5px;padding:5px 10px 5px 6px;border-radius:14px;background:var(--panel);box-shadow:0 2px 8px var(--shade);font-weight:900;font-size:1.05rem;min-height:42px}
+.goal svg.gi{width:30px;height:30px;flex:none}
+.goal.done{color:var(--ok)}
+.goal.bump{animation:bump .3s var(--pop)}
+@keyframes bump{50%{transform:scale(1.15)}}
+.scorebar{width:100%;margin-top:10px;display:flex;align-items:center;gap:10px}
+.sbar{position:relative;flex:1;height:12px;border-radius:6px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line)}
+.sbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--hi));transition:width .4s var(--ease)}
+.sbar .mk{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;filter:grayscale(1) opacity(.45);transition:filter .3s}
+.sbar .mk.on{filter:none;animation:bump .4s var(--pop)}
+.scorebar b{min-width:64px;text-align:right;font-weight:900;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.stage{flex:1;min-height:0;width:100%;display:grid;place-items:center;position:relative}
+.board{position:relative;touch-action:none;border-radius:18px;background:var(--boardbg);padding:6px;box-sizing:content-box}
+.board .lay{position:absolute;left:6px;top:6px}
+.cell{position:absolute;border-radius:22%}
+.jelly{position:absolute;border-radius:24%;background:rgba(255,120,190,.42);box-shadow:inset 0 0 0 2px rgba(255,90,160,.55),inset 0 -6px 10px rgba(255,255,255,.25);transition:opacity .3s,transform .3s}
+.jelly.j2{background:rgba(240,70,160,.62);box-shadow:inset 0 0 0 3px rgba(200,30,120,.7),inset 0 -6px 10px rgba(255,255,255,.3)}
+.jelly.gone{opacity:0;transform:scale(1.3)}
+.crate{position:absolute;transition:transform .2s,opacity .3s}
+.crate svg{width:100%;height:100%;display:block}
+.crate.hit{animation:shake .25s}
+.crate.gone{opacity:0;transform:scale(1.25) rotate(8deg)}
+@keyframes shake{25%{transform:translateX(-4px) rotate(-3deg)}75%{transform:translateX(4px) rotate(3deg)}}
+.pc{position:absolute;left:0;top:0;will-change:transform}
+.pc .in{position:absolute;inset:6%;transition:transform .15s}
+.pc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pc.sel .in{transform:scale(1.14)}
+.pc.sel::before{content:"";position:absolute;inset:2%;border-radius:26%;background:rgba(255,255,255,.55);box-shadow:0 0 0 3px var(--accent)}
+.pc.pop .in{animation:popout .24s ease-in forwards}
+@keyframes popout{40%{transform:scale(1.25)}100%{transform:scale(0);opacity:0}}
+.pc.born .in{animation:born .35s var(--pop)}
+@keyframes born{from{transform:scale(0) rotate(-30deg)}}
+.pc.hint .in{animation:hint 1s ease-in-out infinite}
+@keyframes hint{0%,100%{transform:scale(1)}50%{transform:scale(1.16) rotate(6deg)}}
+.pc.sp3 .in{animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 6px #fff) brightness(1.12)}}
+.pc.sp4 .in{animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fxl{position:absolute;left:6px;top:6px;pointer-events:none}
+.beam{position:absolute;border-radius:99px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95) 20%,#fff 50%,rgba(255,255,255,.95) 80%,transparent);box-shadow:0 0 18px #fff,0 0 30px var(--hi);animation:beam .36s ease-out forwards}
+@keyframes beam{0%{transform:var(--from);opacity:1}60%{opacity:1}100%{transform:none;opacity:0}}
+.boom{position:absolute;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,240,180,.9) 30%,rgba(255,140,80,.5) 60%,transparent 70%);animation:boom .45s ease-out forwards}
+@keyframes boom{from{transform:scale(.1);opacity:1}to{transform:scale(1);opacity:0}}
+.ring{position:absolute;border-radius:50%;border:6px solid;border-color:#ff5c93 #ffd23f #4ade80 #60a5fa;animation:boom .55s ease-out forwards}
+.dot{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;transition:transform .5s cubic-bezier(.2,.7,.3,1),opacity .5s}
+.pts{position:absolute;font-weight:900;font-size:1.1rem;color:#fff;-webkit-text-stroke:4px var(--accent);paint-order:stroke;white-space:nowrap;translate:-50% -50%;animation:pts .8s ease-out forwards}
+@keyframes pts{from{transform:scale(.6);opacity:1}to{transform:translateY(-34px) scale(1.05);opacity:0}}
+.cheer{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:4;font-weight:900;font-size:2.4rem;color:#fff;-webkit-text-stroke:7px var(--accent);paint-order:stroke;pointer-events:none;white-space:nowrap;animation:cheer 1s var(--pop) forwards}
+@keyframes cheer{0%{transform:scale(.3) rotate(-8deg);opacity:0}25%{transform:scale(1.1) rotate(-3deg);opacity:1}75%{opacity:1}100%{transform:scale(1) rotate(-3deg) translateY(-20px);opacity:0}}
+.gfoot{flex:none;width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.gfoot .lvl{font-weight:900;color:var(--muted)}
+
+/* ================= CARDS ================= */
+.over{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(30,8,22,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.card{width:min(370px,100%);max-height:calc(100% - 8px);overflow-y:auto;background:var(--panel);color:var(--ink);border-radius:28px;padding:22px 18px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center;animation:rise .35s var(--pop)}
+@keyframes rise{from{transform:translateY(20px) scale(.95);opacity:0}}
+.card h2{margin:0 0 6px;font-size:1.6rem;font-weight:900}
+.card .sub{color:var(--muted);font-weight:800;margin:0 0 12px}
+.card .btns{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.card .btns button{padding:14px;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.card .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bigstars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:4px 0 8px}
+.bigstars svg{width:62px;height:62px;filter:grayscale(1) opacity(.3)}
+.bigstars svg:nth-child(2){width:78px;height:78px}
+.bigstars svg.on{filter:none;animation:starin .5s var(--pop) both}
+@keyframes starin{from{transform:scale(0) rotate(-40deg)}}
+.final{font-size:2rem;font-weight:900;font-variant-numeric:tabular-nums}
+.glist{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 2px}
+.glist .goal{box-shadow:none;background:var(--soft)}
+.newrec{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 14px;border-radius:99px;background:#ffd23f;color:#3a2c00;font-weight:900}
+.newrec svg{width:18px;height:18px}
+.intro .movesline{font-weight:900;color:var(--muted);margin-top:10px}
+.intro .tap{margin-top:14px;font-size:.85rem;color:var(--muted);font-weight:800}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;text-align:left;margin-top:14px;padding:12px;border-radius:16px;background:var(--soft);font-weight:800;font-size:.9rem}
+.legend svg{width:40px;height:40px}
+</style>
+</head>
+<body>
+<!-- the sweets, drawn once and used everywhere -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="g0" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9fb0"/><stop offset=".55" stop-color="#ef3b5d"/><stop offset="1" stop-color="#b3123a"/></radialGradient>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc472"/><stop offset=".6" stop-color="#fb8a1e"/><stop offset="1" stop-color="#d4610a"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff38a"/><stop offset=".6" stop-color="#ffcf1f"/><stop offset="1" stop-color="#e0a100"/></linearGradient>
+    <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9df5b4"/><stop offset=".55" stop-color="#2fc163"/><stop offset="1" stop-color="#15873f"/></linearGradient>
+    <linearGradient id="g4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ad3ff"/><stop offset=".5" stop-color="#3b8bf6"/><stop offset="1" stop-color="#1d4fc4"/></linearGradient>
+    <linearGradient id="g5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2b4ff"/><stop offset=".6" stop-color="#a24ef0"/><stop offset="1" stop-color="#7522c2"/></linearGradient>
+    <!-- 0: a round berry drop -->
+    <symbol id="sw0" viewBox="0 0 100 100"><circle cx="50" cy="52" r="40" fill="url(#g0)" stroke="#8f0d2e" stroke-width="3"/><ellipse cx="37" cy="36" rx="13" ry="8" fill="#fff" opacity=".7" transform="rotate(-30 37 36)"/><circle cx="62" cy="68" r="4" fill="#fff" opacity=".35"/></symbol>
+    <!-- 1: a square chew -->
+    <symbol id="sw1" viewBox="0 0 100 100"><rect x="13" y="13" width="74" height="74" rx="20" fill="url(#g1)" stroke="#a3480a" stroke-width="3"/><rect x="25" y="25" width="50" height="50" rx="12" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4"/><path d="M27 33q4-8 14-8" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".75"/></symbol>
+    <!-- 2: a star -->
+    <symbol id="sw2" viewBox="0 0 100 100"><path d="M50 9l11.5 25.5 27.5 3-20.5 18.7 5.8 27.3L50 69.6 25.7 83.5l5.8-27.3L11 37.5l27.5-3z" fill="url(#g2)" stroke="#b07a00" stroke-width="3" stroke-linejoin="round"/><path d="M40 37l7-15" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></symbol>
+    <!-- 3: a mint drop -->
+    <symbol id="sw3" viewBox="0 0 100 100"><path d="M50 9C66 30 82 46 82 62a32 32 0 0 1-64 0C18 46 34 30 50 9z" fill="url(#g3)" stroke="#0f6b31" stroke-width="3" stroke-linejoin="round"/><path d="M36 52q2-12 10-20" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/></symbol>
+    <!-- 4: a blue gem -->
+    <symbol id="sw4" viewBox="0 0 100 100"><path d="M50 8l38 42-38 42-38-42z" fill="url(#g4)" stroke="#173d9c" stroke-width="3" stroke-linejoin="round"/><path d="M50 8L38 50l12 42M50 8l12 42-12 42M12 50h76" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5"/><path d="M33 40l12-20" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/></symbol>
+    <!-- 5: a heart -->
+    <symbol id="sw5" viewBox="0 0 100 100"><path d="M50 86C22 66 10 50 10 34a20 20 0 0 1 40-6 20 20 0 0 1 40 6c0 16-12 32-40 52z" fill="url(#g5)" stroke="#5b168f" stroke-width="3" stroke-linejoin="round"/><ellipse cx="30" cy="34" rx="8" ry="5" fill="#fff" opacity=".7" transform="rotate(-35 30 34)"/></symbol>
+    <!-- the Prism: a rainbow ball -->
+    <symbol id="prism" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="#2b1a3a" stroke="#120818" stroke-width="3"/>
+      <g opacity=".95"><path d="M50 50L50 12A38 38 0 0 1 82.9 31z" fill="#ff5c7a"/><path d="M50 50L82.9 31A38 38 0 0 1 82.9 69z" fill="#ffb23f"/><path d="M50 50L82.9 69A38 38 0 0 1 50 88z" fill="#ffe14d"/><path d="M50 50L50 88A38 38 0 0 1 17.1 69z" fill="#4ade80"/><path d="M50 50L17.1 69A38 38 0 0 1 17.1 31z" fill="#60a5fa"/><path d="M50 50L17.1 31A38 38 0 0 1 50 12z" fill="#b979ff"/></g>
+      <circle cx="50" cy="50" r="15" fill="#fff"/><path d="M50 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffd23f"/><ellipse cx="34" cy="28" rx="10" ry="6" fill="#fff" opacity=".6" transform="rotate(-35 34 28)"/></symbol>
+    <!-- Rocket stripes (sideways; turned upright for a column rocket) -->
+    <symbol id="ovr" viewBox="0 0 100 100"><g fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width="1.5"><rect x="20" y="37" width="60" height="7" rx="3.5"/><rect x="20" y="56" width="60" height="7" rx="3.5"/><path d="M4 50l13-11v22zM96 50l-13-11v22z"/></g></symbol>
+    <!-- Bomb ring -->
+    <symbol id="ovb" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="10 7"/><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><path d="M50 36l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#fff" stroke="rgba(0,0,0,.3)" stroke-width="1.5"/></symbol>
+    <!-- a crate, whole and cracked -->
+    <symbol id="crate2" viewBox="0 0 100 100"><rect x="5" y="5" width="90" height="90" rx="12" fill="#b9793f" stroke="#6b3e17" stroke-width="4"/><path d="M5 35h90M5 65h90" stroke="#6b3e17" stroke-width="4"/><path d="M12 12l76 76" stroke="#8d5524" stroke-width="7" opacity=".5"/><rect x="5" y="5" width="90" height="90" rx="12" fill="none" stroke="#9aa6b6" stroke-width="8"/><circle cx="14" cy="14" r="4" fill="#dfe6ee"/><circle cx="86" cy="14" r="4" fill="#dfe6ee"/><circle cx="14" cy="86" r="4" fill="#dfe6ee"/><circle cx="86" cy="86" r="4" fill="#dfe6ee"/></symbol>
+    <symbol id="crate1" viewBox="0 0 100 100"><rect x="5" y="5" width="90" height="90" rx="12" fill="#c98a4d" stroke="#6b3e17" stroke-width="4"/><path d="M5 35h90M5 65h90" stroke="#6b3e17" stroke-width="4"/><path d="M14 14l72 72M86 14L14 86" stroke="#8d5524" stroke-width="6" opacity=".45"/><path d="M5 5h0" /></symbol>
+    <symbol id="crack" viewBox="0 0 100 100"><path d="M60 8l-8 20 10 10-14 18 6 14-10 22" fill="none" stroke="#3b200a" stroke-width="3.5" stroke-linejoin="round"/></symbol>
+    <symbol id="jellyIc" viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" rx="22" fill="rgba(255,120,190,.7)" stroke="#e8457c" stroke-width="5"/><ellipse cx="35" cy="30" rx="12" ry="6" fill="#fff" opacity=".7"/></symbol>
+    <symbol id="starIc" viewBox="0 0 24 24"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z" fill="#ffc83d" stroke="#b07a00" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= HOME ================= -->
+<div class="home" id="home">
+  <div class="homeset"><div class="starchip" id="starChip" aria-label="Stars"><svg viewBox="0 0 24 24"><use href="#starIc"/></svg><span id="starN">0</span></div></div>
+  <div class="hero" role="img" aria-label="Sweet Swap">
+    <svg viewBox="0 0 132 56" aria-hidden="true" overflow="visible">
+      <svg x="0" y="10" width="40" height="40" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(-14 50 50)"><use href="#sw0"/></g></svg>
+      <svg x="28" y="0" width="44" height="44" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(8 50 50)"><use href="#sw2"/></g></svg>
+      <svg x="60" y="12" width="40" height="40" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(-6 50 50)"><use href="#sw4"/></g></svg>
+      <svg x="90" y="4" width="42" height="42" viewBox="0 0 100 100" overflow="visible"><g transform="rotate(12 50 50)"><use href="#sw5"/></g></svg>
+    </svg>
+    <h1>Sweet Swap</h1>
+  </div>
+  <div class="map" id="map"><div class="trail" id="trail"></div></div>
+  <button class="primary play" id="playBtn">Play<small id="playSub"></small></button>
+</div>
+
+<!-- ================= THE LEVEL ================= -->
+<div class="game hidden" id="game">
+  <div class="gtop">
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+    <div class="movesbox" id="movesBox"><b id="movesN">20</b><small>moves</small></div>
+    <div class="goals" id="goals"></div>
+  </div>
+  <div class="scorebar"><div class="sbar" id="sbar"><i id="sfill"></i></div><b id="scoreN">0</b></div>
+  <div class="stage" id="stage"><div class="board" id="board"></div></div>
+  <div class="gfoot"><span class="lvl" id="lvlName">Level 1</span><span></span></div>
+</div>
+
+<div class="over hidden" id="ov"><div class="card" id="card"></div></div>
+
+<script>
+/* ======================================================================
+   THE RULES (no drawing here, so the level checker can run them too)
+   A board is a grid of cells. A cell can be a hole (not part of the
+   board), hold a sweet, or hold a crate. Jelly sits under sweets.
+   Swap two neighbours to line up 3 or more of a colour.
+     4 in a line  -> a Rocket (clears its whole row, or column)
+     an L or T    -> a Bomb (clears everything within 2 steps)
+     5 in a line  -> a Prism (swap it with a sweet to clear that colour)
+   ====================================================================== */
+const SP = {NONE: 0, RH: 1, RV: 2, BOMB: 3, PRISM: 4};
+function makeRng(seed) {
+  let s = seed | 0;
+  const f = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  f.get = () => s; f.set = v => { s = v; };
+  return f;
+}
+class Board {
+  constructor(lv, seed) {
+    if (!lv) return;   // (used by clone)
+    const rows = lv.mask;
+    this.H = rows.length; this.W = rows[0].length; const N = this.N = this.W * this.H;
+    this.mask = new Uint8Array(N); this.crate = new Uint8Array(N); this.jelly = new Uint8Array(N);
+    for (let r = 0; r < this.H; r++) for (let c = 0; c < this.W; c++) {
+      const ch = rows[r][c], i = r * this.W + c;
+      if (ch === '.') continue;
+      this.mask[i] = 1;
+      if (ch === 'x') this.crate[i] = 1; else if (ch === 'X') this.crate[i] = 2;
+      else if (ch === 'j') this.jelly[i] = 1; else if (ch === 'J') this.jelly[i] = 2;
+    }
+    this.colors = lv.colors; this.rng = makeRng(seed); this.nextId = 1;
+    this.p = new Array(N).fill(null);
+    this.score = 0; this.moves = lv.moves;
+    this.goals = lv.goals.map(g => ({...g, got: 0}));
+    this.fill();
+  }
+  clone() {
+    const b = new Board();
+    Object.assign(b, this);
+    b.mask = this.mask; b.crate = this.crate.slice(); b.jelly = this.jelly.slice();
+    b.p = this.p.map(x => x && {...x}); b.goals = this.goals.map(g => ({...g}));
+    b.rng = makeRng(0); b.rng.set(this.rng.get());
+    return b;
+  }
+  valid(i) { return this.mask[i] === 1; }
+  open(i) { return this.mask[i] === 1 && !this.crate[i]; }
+  rc(i) { return [Math.floor(i / this.W), i % this.W]; }
+  at(r, c) { return r < 0 || c < 0 || r >= this.H || c >= this.W ? -1 : r * this.W + c; }
+  col(i) { const x = this.p[i]; return x && x.s !== SP.PRISM ? x.c : -9; }
+  newPiece(c, s = 0) { return {id: this.nextId++, c, s}; }
+  randColor() { return Math.floor(this.rng() * this.colors); }
+  // a fresh board: no lines already made, and at least one move
+  fill() {
+    for (let tries = 0; tries < 200; tries++) {
+      for (let i = 0; i < this.N; i++) {
+        this.p[i] = null;
+        if (!this.open(i)) continue;
+        const [r, c] = this.rc(i); let k;
+        do { k = this.randColor(); } while (
+          (c >= 2 && this.col(this.at(r, c - 1)) === k && this.col(this.at(r, c - 2)) === k) ||
+          (r >= 2 && this.col(this.at(r - 1, c)) === k && this.col(this.at(r - 2, c)) === k));
+        this.p[i] = this.newPiece(k);
+      }
+      if (this.findMove()) return;
+    }
+  }
+
+  /* ---------- lines ---------- */
+  groups() {
+    const W = this.W, H = this.H, runs = [];
+    const scan = (len, other, at, dir) => {
+      for (let a = 0; a < other; a++) {
+        let start = 0;
+        for (let b = 1; b <= len; b++) {
+          const k = b < len ? this.col(at(a, b)) : -9, k0 = this.col(at(a, start));
+          if (b < len && k === k0 && k >= 0) continue;
+          if (b - start >= 3 && k0 >= 0) { const cells = []; for (let x = start; x < b; x++) cells.push(at(a, x)); runs.push({cells, dir, c: k0}); }
+          start = b;
+        }
+      }
+    };
+    scan(W, H, (r, c) => r * W + c, 'h');
+    scan(H, W, (c, r) => r * W + c, 'v');
+    if (!runs.length) return [];
+    // runs that share a sweet join into one group (an L, T or +)
+    const parent = runs.map((_, k) => k), find = k => parent[k] === k ? k : (parent[k] = find(parent[k]));
+    const owner = new Map();
+    runs.forEach((run, k) => run.cells.forEach(i => { if (owner.has(i)) parent[find(k)] = find(owner.get(i)); else owner.set(i, k); }));
+    const by = new Map();
+    runs.forEach((run, k) => { const r = find(k); if (!by.has(r)) by.set(r, {runs: [], cells: new Set(), c: run.c}); const g = by.get(r); g.runs.push(run); run.cells.forEach(i => g.cells.add(i)); });
+    return [...by.values()];
+  }
+  // what a group makes, and where
+  specialFor(g, prefer) {
+    const max = Math.max(...g.runs.map(r => r.cells.length));
+    const hasH = g.runs.some(r => r.dir === 'h'), hasV = g.runs.some(r => r.dir === 'v');
+    let s = 0;
+    if (max >= 5) s = SP.PRISM; else if (hasH && hasV) s = SP.BOMB; else if (max === 4) s = g.runs[0].dir === 'h' ? SP.RH : SP.RV;
+    if (!s) return null;
+    let pos = (prefer || []).find(i => g.cells.has(i));
+    if (pos == null) {
+      if (s === SP.BOMB) { const seen = new Set(); for (const r of g.runs) for (const i of r.cells) { if (seen.has(i)) pos = i; seen.add(i); } }
+      if (pos == null) { const long = g.runs.reduce((a, b) => b.cells.length > a.cells.length ? b : a); pos = long.cells[Math.floor((long.cells.length - 1) / 2)]; }
+    }
+    return {s, pos, c: s === SP.PRISM ? -1 : g.c};
+  }
+  lineAt(i) {   // is a line of 3 through cell i?
+    const k = this.col(i); if (k < 0) return false;
+    const [r, c] = this.rc(i);
+    let n = 1; for (let x = c - 1; x >= 0 && this.col(this.at(r, x)) === k; x--) n++; for (let x = c + 1; x < this.W && this.col(this.at(r, x)) === k; x++) n++;
+    if (n >= 3) return true;
+    n = 1; for (let y = r - 1; y >= 0 && this.col(this.at(y, c)) === k; y--) n++; for (let y = r + 1; y < this.H && this.col(this.at(y, c)) === k; y++) n++;
+    return n >= 3;
+  }
+  neighbours(i) { const [r, c] = this.rc(i); return [this.at(r - 1, c), this.at(r + 1, c), this.at(r, c - 1), this.at(r, c + 1)].filter(j => j >= 0 && this.valid(j)); }
+  canSwap(a, b) {
+    if (a < 0 || b < 0 || !this.p[a] || !this.p[b]) return false;
+    const [ra, ca] = this.rc(a), [rb, cb] = this.rc(b);
+    return Math.abs(ra - rb) + Math.abs(ca - cb) === 1;
+  }
+  // a swap that does something, or null. Specials first, then the biggest line.
+  movesList() {
+    const out = [];
+    for (let i = 0; i < this.N; i++) {
+      if (!this.p[i]) continue;
+      const [r, c] = this.rc(i);
+      for (const j of [this.at(r, c + 1), this.at(r + 1, c)]) {
+        if (j < 0 || !this.p[j]) continue;
+        const A = this.p[i], B = this.p[j];
+        if (A.s === SP.PRISM || B.s === SP.PRISM || (A.s && B.s)) { out.push([i, j]); continue; }
+        this.p[i] = B; this.p[j] = A;
+        const ok = this.lineAt(i) || this.lineAt(j);
+        this.p[i] = A; this.p[j] = B;
+        if (ok) out.push([i, j]);
+      }
+    }
+    return out;
+  }
+  findMove() { const m = this.movesList(); return m.length ? m[Math.floor(this.rng() * m.length)] : null; }
+
+  /* ---------- making a move ---------- */
+  // returns {ok, steps}; steps are what happened, in order, for the screen to show
+  swap(a, b) {
+    if (!this.canSwap(a, b) || this.moves <= 0) return {ok: false, steps: []};
+    const A = this.p[a], B = this.p[b];
+    this.p[a] = B; this.p[b] = A;
+    const steps = [{t: 'swap', a, b}];
+    let pre = null;
+    if (A.s === SP.PRISM || B.s === SP.PRISM || (A.s && B.s)) pre = this.comboBlast(A, B, b, a, steps);
+    else if (!this.lineAt(a) && !this.lineAt(b)) { this.p[a] = A; this.p[b] = B; return {ok: false, steps: [{t: 'swap', a, b}, {t: 'swap', a: b, b: a}]}; }
+    this.moves--;
+    this.cascade(pre, [b, a], steps);
+    return {ok: true, steps};
+  }
+  // swapping two specials, or a prism with anything. A is now at cell ia, B at ib.
+  comboBlast(A, B, ia, ib, steps) {
+    const fired = new Set([A.id, B.id]), cells = new Set([ia, ib]), effects = [];
+    const all = () => { for (let i = 0; i < this.N; i++) if (this.valid(i)) cells.add(i); };
+    const [r, c] = this.rc(ia);
+    const row = rr => { for (let x = 0; x < this.W; x++) { const i = this.at(rr, x); if (i >= 0 && this.valid(i)) cells.add(i); } };
+    const column = cc => { for (let y = 0; y < this.H; y++) { const i = this.at(y, cc); if (i >= 0 && this.valid(i)) cells.add(i); } };
+    const area = n => { for (let y = r - n; y <= r + n; y++) for (let x = c - n; x <= c + n; x++) { const i = this.at(y, x); if (i >= 0 && this.valid(i) && Math.abs(y - r) + Math.abs(x - c) <= n) cells.add(i); } };
+    const P = A.s === SP.PRISM ? A : B.s === SP.PRISM ? B : null;
+    if (P) {
+      const other = P === A ? B : A, pi = P === A ? ia : ib;
+      if (other.s === SP.PRISM) { all(); effects.push({t: 'prism', i: pi, all: true}); }
+      else {
+        const k = other.c, targets = [];
+        for (let i = 0; i < this.N; i++) if (this.p[i] && this.p[i].s !== SP.PRISM && this.p[i].c === k) targets.push(i);
+        if (other.s) {   // every sweet of that colour turns into that special, then they all go off
+          const conv = [];
+          for (const i of targets) if (!this.p[i].s) { this.p[i].s = other.s === SP.BOMB ? SP.BOMB : (this.rng() < .5 ? SP.RH : SP.RV); conv.push({i, id: this.p[i].id, s: this.p[i].s}); }
+          steps.push({t: 'convert', from: pi, list: conv});
+          fired.delete(other.id);
+        }
+        targets.forEach(i => cells.add(i));
+        effects.push({t: 'prism', i: pi, targets});
+      }
+    } else {
+      const sa = A.s, sb = B.s, rocket = s => s === SP.RH || s === SP.RV;
+      if (rocket(sa) && rocket(sb)) { row(r); column(c); effects.push({t: 'rh', i: ia}, {t: 'rv', i: ia}); }
+      else if (rocket(sa) || rocket(sb)) { for (let d = -1; d <= 1; d++) { row(r + d); column(c + d); } effects.push({t: 'rh3', i: ia}, {t: 'rv3', i: ia}); }
+      else { area(3); effects.push({t: 'bomb', i: ia, big: true}); }
+    }
+    return {cells, effects, fired};
+  }
+  blastCells(i, x, clear) {
+    const [r, c] = this.rc(i), out = [];
+    const add = j => { if (j >= 0 && this.valid(j)) out.push(j); };
+    if (x.s === SP.RH) for (let cc = 0; cc < this.W; cc++) add(this.at(r, cc));
+    else if (x.s === SP.RV) for (let rr = 0; rr < this.H; rr++) add(this.at(rr, c));
+    else if (x.s === SP.BOMB) { for (let y = r - 2; y <= r + 2; y++) for (let xx = c - 2; xx <= c + 2; xx++) if (Math.abs(y - r) + Math.abs(xx - c) <= 2) add(this.at(y, xx)); }
+    else if (x.s === SP.PRISM) {   // set off by a blast: takes the commonest colour left
+      const n = new Array(this.colors).fill(0);
+      for (let j = 0; j < this.N; j++) if (this.p[j] && !clear.has(j) && this.p[j].s !== SP.PRISM) n[this.p[j].c]++;
+      const k = n.indexOf(Math.max(...n));
+      for (let j = 0; j < this.N; j++) if (this.p[j] && this.p[j].s !== SP.PRISM && this.p[j].c === k) out.push(j);
+    }
+    return out;
+  }
+  cascade(pre, prefer, steps) {
+    for (let combo = 0; combo < 60; combo++) {
+      const groups = pre ? [] : this.groups();
+      if (!pre && !groups.length) break;
+      const clear = new Map(), made = [], effects = pre ? pre.effects.slice() : [], matched = new Set(), fired = pre ? pre.fired : new Set();
+      if (pre) pre.cells.forEach(i => clear.set(i, 'blast'));
+      for (const g of groups) {
+        g.cells.forEach(i => { clear.set(i, 'match'); matched.add(i); });
+        const sp = this.specialFor(g, prefer);
+        if (sp && !made.some(m => m.pos === sp.pos)) made.push(sp);
+      }
+      // specials caught up in it go off, and may set off more
+      const queue = [...clear.keys()];
+      while (queue.length) {
+        const i = queue.pop(), x = this.p[i];
+        if (!x || !x.s || fired.has(x.id)) continue;
+        fired.add(x.id);
+        effects.push({t: x.s === SP.RH ? 'rh' : x.s === SP.RV ? 'rv' : x.s === SP.BOMB ? 'bomb' : 'prism', i, c: x.c});
+        for (const j of this.blastCells(i, x, clear)) if (!clear.has(j)) { clear.set(j, 'blast'); queue.push(j); }
+      }
+      // crates: knocked by a line next to them, or hit by a blast
+      const hits = new Set();
+      matched.forEach(i => this.neighbours(i).forEach(j => { if (this.crate[j]) hits.add(j); }));
+      clear.forEach((_, i) => { if (this.crate[i]) hits.add(i); });
+      const cleared = [], jelly = [], crates = [];
+      let gained = 0;
+      clear.forEach((cause, i) => {
+        const x = this.p[i];
+        if (!x) return;
+        cleared.push({i, id: x.id, c: x.c, s: x.s});
+        this.p[i] = null;
+        for (const g of this.goals) if (g.kind === 'col' && g.c === x.c) g.got++;
+        if (this.jelly[i]) { this.jelly[i]--; jelly.push({i, left: this.jelly[i]}); this.goal('jelly', 1); }
+        gained += 60;
+      });
+      hits.forEach(i => { this.crate[i]--; crates.push({i, left: this.crate[i]}); if (!this.crate[i]) this.goal('crate', 1); gained += 40; });
+      const made2 = made.map(m => { const x = this.newPiece(m.c, m.s); this.p[m.pos] = x; gained += m.s === SP.PRISM ? 300 : m.s === SP.BOMB ? 200 : 120; return {i: m.pos, id: x.id, c: x.c, s: x.s}; });
+      gained *= 1 + combo * .5; gained = Math.round(gained);
+      this.score += gained; this.goal('score', 0);
+      steps.push({t: 'clear', cleared, made: made2, effects, jelly, crates, gained, combo});
+      steps.push(this.gravity());
+      pre = null; prefer = null;
+    }
+    if (!this.movesList().length) steps.push(this.shuffle());
+  }
+  goal(kind, n) { for (const g of this.goals) { if (g.kind === kind) g.got = kind === 'score' ? this.score : g.got + n; } }
+  // sweets fall down (and slide sideways round crates and holes); new ones drop in from the top
+  gravity() {
+    const W = this.W, H = this.H, moves = new Map(), spawns = [], drop = new Array(W).fill(0);
+    const top = c => { for (let r = 0; r < H; r++) if (this.valid(this.at(r, c))) return r; return -1; };
+    const tops = Array.from({length: W}, (_, c) => top(c));
+    const move = (from, to) => {
+      const x = this.p[from]; this.p[to] = x; this.p[from] = null;
+      const m = moves.get(x.id) || {id: x.id, from, n: 0}; m.to = to; m.n++; moves.set(x.id, m);
+    };
+    for (let pass = 0; pass < 60; pass++) {
+      let changed = false;
+      const done = new Set();
+      for (let r = H - 1; r >= 0; r--) for (let c = 0; c < W; c++) {
+        const i = this.at(r, c);
+        if (!this.open(i) || this.p[i]) continue;
+        const up = this.at(r - 1, c);
+        if (r === tops[c]) {   // the top of a column: a new sweet
+          const x = this.newPiece(this.randColor()); this.p[i] = x; drop[c]++;
+          spawns.push({id: x.id, c: x.c, s: 0, to: i, fromR: r - drop[c], fromC: c, n: drop[c]}); changed = true; continue;
+        }
+        if (up >= 0 && this.open(up)) {
+          if (this.p[up] && !done.has(this.p[up].id)) { done.add(this.p[up].id); move(up, i); changed = true; }
+          continue;   // otherwise wait for it to fill
+        }
+        // blocked above (a crate or a hole): take a sweet from above to the left or right
+        for (const dc of this.rng() < .5 ? [-1, 1] : [1, -1]) {
+          const j = this.at(r - 1, c + dc);
+          if (j >= 0 && this.open(j) && this.p[j] && !done.has(this.p[j].id)) { done.add(this.p[j].id); move(j, i); changed = true; break; }
+        }
+      }
+      if (!changed) break;
+    }
+    for (const m of moves.values()) { const s = spawns.find(s => s.id === m.id); if (s) { s.to = m.to; s.n += m.n; moves.delete(m.id); } }
+    return {t: 'fall', moves: [...moves.values()], spawns};
+  }
+  // no moves left: mix up the sweets until there's a move and no ready-made lines
+  shuffle() {
+    const cells = []; for (let i = 0; i < this.N; i++) if (this.p[i]) cells.push(i);
+    const pieces = cells.map(i => this.p[i]);
+    for (let tries = 0; tries < 300; tries++) {
+      for (let k = pieces.length - 1; k > 0; k--) { const j = Math.floor(this.rng() * (k + 1)); [pieces[k], pieces[j]] = [pieces[j], pieces[k]]; }
+      cells.forEach((i, k) => { this.p[i] = pieces[k]; });
+      if (tries > 200) cells.forEach(i => { if (!this.p[i].s) this.p[i].c = this.randColor(); });
+      if (!this.groups().length && this.movesList().length) break;
+    }
+    return {t: 'shuffle', places: cells.map(i => ({i, id: this.p[i].id, c: this.p[i].c}))};
+  }
+  goalsDone() { return this.goals.every(g => g.got >= g.n); }
+}
+
+/* ---------- the levels ---------- */
+const SHAPES = [
+  ['########', '########', '########', '########', '########', '########', '########', '########'],
+  ['.######.', '########', '########', '########', '########', '########', '########', '.######.'],
+  ['########', '########', '########', '###..###', '###..###', '########', '########', '########'],
+  ['..####..', '..####..', '########', '########', '########', '########', '..####..', '..####..'],
+  ['########', '.######.', '..####..', '..####..', '..####..', '.######.', '########', '########'],
+  ['###..###', '###..###', '########', '########', '########', '########', '###..###', '###..###'],
+  ['..####..', '.######.', '########', '########', '########', '########', '.######.', '..####..'],
+  ['########', '########', '##.##.##', '########', '########', '##.##.##', '########', '########'],
+];
+const LEVEL_COUNT = 60;
+// moves and star scores for every level, worked out by letting a computer player try each one many times
+const TUNE = {
+  1: {k: 1, moves: 15, stars: [0, 6800, 9800]},
+  2: {k: 1, moves: 15, stars: [0, 17400, 25200]},
+  3: {k: 1, moves: 15, stars: [0, 13800, 20000]},
+  4: {k: 1, moves: 15, stars: [0, 8100, 11700]},
+  5: {k: 1.64, moves: 17, stars: [0, 17400, 25100]},
+  6: {k: 1, moves: 15, stars: [0, 14600, 21100]},
+  7: {k: 1.94, moves: 15, stars: [0, 18200, 26300]},
+  8: {k: 1.64, moves: 15, stars: [0, 13100, 18900]},
+  9: {k: 1, moves: 17, stars: [0, 13600, 19600]},
+  10: {k: 1, moves: 15, stars: [0, 12400, 18000]},
+  11: {k: 1, moves: 15, stars: [0, 10200, 14800]},
+  12: {k: 1, moves: 15, stars: [0, 11800, 17100]},
+  13: {k: 1, moves: 25, stars: [0, 35300, 50900]},
+  14: {k: 1.64, moves: 18, stars: [0, 12300, 17700]},
+  15: {k: 1, moves: 23, stars: [0, 12400, 17900]},
+  16: {k: 1.39, moves: 21, stars: [0, 22800, 32900]},
+  17: {k: 1, moves: 29, stars: [0, 10600, 15300]},
+  18: {k: 1, moves: 15, stars: [0, 9100, 13100]},
+  19: {k: 1, moves: 30, stars: [0, 14700, 21200]},
+  20: {k: 1, moves: 18, stars: [0, 18200, 26300]},
+  21: {k: 1, moves: 25, stars: [0, 14500, 21000]},
+  22: {k: 1, moves: 25, stars: [0, 10900, 15700]},
+  23: {k: 1, moves: 28, stars: [0, 19000, 27400]},
+  24: {k: 1, moves: 15, stars: [0, 9300, 13500]},
+  25: {k: 1, moves: 19, stars: [0, 10500, 15200]},
+  26: {k: 1, moves: 34, stars: [0, 17600, 25500]},
+  27: {k: 1, moves: 35, stars: [0, 16100, 23300]},
+  28: {k: 1.94, moves: 20, stars: [0, 21800, 31500]},
+  29: {k: 1, moves: 29, stars: [0, 17700, 25600]},
+  30: {k: 0.67, moves: 32, stars: [0, 17800, 25700]},
+  31: {k: 0.82, moves: 31, stars: [0, 18600, 26800]},
+  32: {k: 1, moves: 15, stars: [0, 12900, 18700]},
+  33: {k: 1, moves: 33, stars: [0, 20800, 30000]},
+  34: {k: 0.82, moves: 35, stars: [0, 25800, 37200]},
+  35: {k: 0.67, moves: 38, stars: [0, 18400, 26600]},
+  36: {k: 1, moves: 29, stars: [0, 19000, 27400]},
+  37: {k: 0.82, moves: 40, stars: [0, 21300, 30800]},
+  38: {k: 0.82, moves: 45, stars: [0, 23600, 34100]},
+  39: {k: 1, moves: 26, stars: [0, 14000, 20300]},
+  40: {k: 1.64, moves: 29, stars: [0, 33200, 48000]},
+  41: {k: 0.45, moves: 45, stars: [0, 21100, 30500]},
+  42: {k: 1, moves: 39, stars: [0, 17400, 25200]},
+  43: {k: 0.36, moves: 35, stars: [0, 16900, 24400]},
+  44: {k: 1.39, moves: 31, stars: [0, 34000, 49000]},
+  45: {k: 0.82, moves: 43, stars: [0, 19200, 27700]},
+  46: {k: 1, moves: 45, stars: [0, 17900, 25800]},
+  47: {k: 1, moves: 41, stars: [0, 21000, 30300]},
+  48: {k: 1, moves: 42, stars: [0, 27600, 39900]},
+  49: {k: 1.18, moves: 35, stars: [0, 19200, 27700]},
+  50: {k: 0.79, moves: 45, stars: [0, 32200, 46500]},
+  51: {k: 0.82, moves: 39, stars: [0, 22800, 33000]},
+  52: {k: 1, moves: 20, stars: [0, 22700, 32900]},
+  53: {k: 0.67, moves: 45, stars: [0, 22800, 32900]},
+  54: {k: 1, moves: 39, stars: [0, 23500, 33900]},
+  55: {k: 1, moves: 44, stars: [0, 22900, 33100]},
+  56: {k: 1.94, moves: 27, stars: [0, 32100, 46400]},
+  57: {k: 0.82, moves: 45, stars: [0, 23600, 34100]},
+  58: {k: 1, moves: 44, stars: [0, 30200, 43600]},
+  59: {k: 1, moves: 42, stars: [0, 20800, 30100]},
+  60: {k: 1, moves: 15, stars: [0, 15700, 22700]},
+};
+function levelDef(L, kk) {
+  const R = makeRng(L * 7919 + 17), R2 = makeRng(L * 104729 + 3), t = TUNE[L] || {}, k = kk || t.k || 1;   // k: the tuner's goal size
+  const shape = L <= 3 ? SHAPES[0] : L <= 8 ? SHAPES[[0, 1, 2][L % 3]] : SHAPES[Math.floor(R() * SHAPES.length)];
+  const colors = L <= 14 ? 5 : L % 4 === 0 ? 5 : 6;
+  const kinds = ['col', 'jelly', 'crate', 'col2', 'jelly+crate', 'col+crate', 'jelly+col'];
+  const kind = L === 1 ? 'score' : kinds[(L - 2) % kinds.length];
+  const g = Math.min(1, (L - 1) / 45);   // how far through the game: goals grow with it
+  const mask = shape.map(r => r.split(''));
+  const H = mask.length, W = mask[0].length, cells = [];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (mask[r][c] === '#') cells.push([r, c]);
+  const goals = [];
+  if (kind.includes('crate')) {
+    // crates in a band across the middle, with gaps so sweets can get past
+    const r0 = Math.floor(H / 2) - 1 + (R() < .5 ? 0 : 1), thick = L > 16 ? 2 : 1, hp2 = L > 28;
+    let n = 0;
+    for (let r = r0; r < r0 + thick; r++) for (let c = 0; c < W; c++) {
+      if (mask[r][c] === '.' || (c === 3 || c === 4) && r === r0) continue;
+      if (R2() > k) continue;
+      if ((c + r) % 3 === 0 && L < 10) continue;
+      mask[r][c] = hp2 && (c % 2 === 0) ? 'X' : 'x'; n++;
+    }
+    goals.push({kind: 'crate', n});
+  }
+  if (kind.includes('jelly')) {
+    // jelly in a pattern: the middle, the bottom half, or a ring; doubled later on
+    const pat = L < 10 ? 0 : L < 20 ? Math.floor(R() * 2) : Math.floor(R() * 3), dbl = L > 30 && pat === 0;
+    let n = 0;
+    for (const [r, c] of cells) {
+      const mid = Math.abs(r - (H - 1) / 2) < 2 && Math.abs(c - (W - 1) / 2) < 2.5;
+      const on = pat === 0 ? mid || (L > 24 && Math.abs(r - (H - 1) / 2) < 3 && Math.abs(c - (W - 1) / 2) < 3.5) : pat === 1 ? r >= H / 2 - (L > 15 ? 1 : 0) : (r === 1 || r === H - 2 || c === 1 || c === W - 2);
+      if (on && mask[r][c] === '#' && R2() <= k) { const two = dbl && (r + c) % 2 === 0; mask[r][c] = two ? 'J' : 'j'; n += two ? 2 : 1; }
+    }
+    goals.push({kind: 'jelly', n});
+  }
+  if (kind.includes('col')) {
+    const n2 = kind === 'col2' ? 2 : 1, picked = new Set();
+    while (picked.size < n2) picked.add(Math.floor(R() * colors));
+    for (const c of picked) goals.push({kind: 'col', c, n: Math.round((kind === 'col' ? 20 + g * 30 : kind === 'col2' ? 14 + g * 22 : 10 + g * 14) * k)});
+  }
+  if (kind === 'score') goals.push({kind: 'score', n: 3000});
+  return {L, mask: mask.map(r => r.join('')), colors, goals, moves: t.moves || 25, stars: t.stars || [0, 4000, 8000]};
+}
+
+/* ======================================================================
+   SAVED DATA AND SHARED BITS
+   ====================================================================== */
+const RZ = window.RizzoGames || null;
+const $ = s => document.querySelector(s);
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const reduced = () => document.documentElement.classList.contains('rz-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const PROG_KEY = 'sweetswap-progress-v1';
+// the highest level reached, and the best stars and score on each
+const prog = Object.assign({level: 1, stars: {}, best: {}}, load(PROG_KEY, {}));
+const saveProg = () => keep(PROG_KEY, prog);
+const totalStars = () => Object.values(prog.stars).reduce((a, b) => a + b, 0);
+const star = (on, cls = '') => `<svg viewBox="0 0 24 24" class="${on ? 'on ' : ''}${cls}"><use href="#starIc"/></svg>`;
+const sweet = (c, s) => c < 0 || s === SP.PRISM ? '<svg viewBox="0 0 100 100"><use href="#prism"/></svg>' : `<svg viewBox="0 0 100 100"><use href="#sw${c}"/></svg>`;
+const COLS = ['#ef3b5d', '#fb8a1e', '#ffcf1f', '#2fc163', '#3b8bf6', '#a24ef0'];
+
+/* ---------- sound effects (follow the shared Rizzo volume) ---------- */
+const Sound = (() => {
+  let ctx = null, noiseBuf = null;
+  const vol = () => RZ ? RZ.level('sfx') : 0.6;
+  const ac = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function tone(freq, dur, type = 'sine', gain = .2, delay = 0, slide = 0) {
+    const v = vol(); if (!v) return;
+    try {
+      const c = ac(), t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain * v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+    } catch {}
+  }
+  function noise(dur, freq, gain, delay = 0) {
+    const v = vol(); if (!v) return;
+    try {
+      const c = ac(), t = c.currentTime + delay;
+      if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(80, t + dur);
+      g.gain.setValueAtTime(gain * v, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      s.connect(f).connect(g).connect(c.destination); s.start(t); s.stop(t + dur);
+    } catch {}
+  }
+  const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
+  return {
+    tap() { tone(660, .03, 'triangle', .05); },
+    swap() { tone(420, .08, 'sine', .07, 0, 1.6); },
+    bad() { tone(240, .09, 'square', .04); tone(200, .12, 'square', .04, .09); },
+    pop(combo) { const f = SCALE[Math.min(combo, SCALE.length - 1)]; tone(f, .12, 'triangle', .13); tone(f * 2, .08, 'sine', .05, .02); },
+    made() { [880, 1175, 1568].forEach((f, k) => tone(f, .1, 'triangle', .08, k * .05)); },
+    rocket() { tone(900, .3, 'sawtooth', .04, 0, .25); noise(.25, 3000, .08); },
+    bomb() { noise(.5, 900, .3); tone(110, .35, 'sine', .25, 0, .4); },
+    prism() { [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, k) => tone(f, .14, 'triangle', .07, k * .05)); },
+    crate() { noise(.12, 1500, .15); tone(180, .08, 'square', .05); },
+    star(k) { tone([784, 988, 1319][k] || 988, .25, 'triangle', .14); },
+    win() { [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, .22, 'triangle', .14, k * .1)); },
+    lose() { [392, 349, 294].forEach((f, k) => tone(f, .28, 'triangle', .12, k * .16)); },
+  };
+})();
+
+/* ======================================================================
+   HOME: the level map
+   ====================================================================== */
+const lock = '<svg class="ic lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const ROW = 92;
+function renderMap() {
+  const trail = $('#trail'), w = Math.min($('#map').clientWidth - 32, 460) || 320, amp = Math.min(110, w / 2 - 44);
+  const pos = L => ({x: w / 2 + Math.sin(L * .85) * amp, y: 56 + (L - 1) * ROW});
+  trail.style.width = w + 'px'; trail.style.height = (56 + LEVEL_COUNT * ROW + 40) + 'px';
+  let d = '';
+  for (let L = 1; L <= LEVEL_COUNT; L++) {
+    const p = pos(L);
+    if (L === 1) d += `M${p.x} ${p.y}`;
+    else { const q = pos(L - 1), my = (p.y + q.y) / 2; d += `C${q.x} ${my} ${p.x} ${my} ${p.x} ${p.y}`; }
+  }
+  let html = `<svg aria-hidden="true"><path d="${d}" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="var(--panel)" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/></svg>`;
+  for (let L = 1; L <= LEVEL_COUNT; L++) {
+    const p = pos(L), st = prog.stars[L] || 0, locked = L > prog.level, cur = L === prog.level && !prog.stars[L];
+    html += `<button class="node${locked ? ' locked' : cur ? ' cur' : st ? ' done' : ''}" data-l="${L}" style="left:${p.x}px;top:${p.y}px" aria-label="Level ${L}${locked ? ', locked' : st ? `, ${st} stars` : ''}">${locked ? lock : L}${st ? `<span class="st3">${[1, 2, 3].map(k => star(k <= st)).join('')}</span>` : ''}</button>`;
+  }
+  html += `<div class="end" style="top:${56 + LEVEL_COUNT * ROW - 10}px">${prog.level > LEVEL_COUNT ? 'Every level done! Go back for three stars on each.' : ''}</div>`;
+  trail.innerHTML = html;
+  $('#starN').textContent = totalStars();
+  const next = Math.min(prog.level, LEVEL_COUNT);
+  $('#playSub').textContent = `Level ${next}`;
+  requestAnimationFrame(() => { const m = $('#map'); m.scrollTop = Math.max(0, pos(next).y - m.clientHeight / 2); });
+}
+$('#trail').addEventListener('click', e => {
+  const b = e.target.closest('.node'); if (!b || b.classList.contains('locked')) return;
+  Sound.tap(); startLevel(+b.dataset.l);
+});
+$('#playBtn').onclick = () => { Sound.tap(); startLevel(Math.min(prog.level, LEVEL_COUNT)); };
+addEventListener('resize', () => { if (!$('#home').classList.contains('hidden')) renderMap(); else if (G) layout(); });
+
+/* ======================================================================
+   PLAYING A LEVEL
+   ====================================================================== */
+let G = null;   // the level being played
+const boardEl = $('#board');
+function startLevel(L) {
+  const lv = levelDef(L);
+  G = {L, lv, b: new Board(lv, (Math.random() * 1e9) | 0), busy: true, sel: -1, els: new Map(), extra: false, over: false, hintT: 0, shownScore: 0};
+  $('#home').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#lvlName').textContent = `Level ${L}`;
+  buildBoard(); renderHud(true);
+  intro();
+}
+function goalIcon(g) {
+  if (g.kind === 'col') return `<svg class="gi" viewBox="0 0 100 100"><use href="#sw${g.c}"/></svg>`;
+  if (g.kind === 'jelly') return '<svg class="gi" viewBox="0 0 100 100"><use href="#jellyIc"/></svg>';
+  if (g.kind === 'crate') return '<svg class="gi" viewBox="0 0 100 100"><use href="#crate1"/></svg>';
+  return '<svg class="gi" viewBox="0 0 24 24"><use href="#starIc"/></svg>';
+}
+const tick = '<svg class="ic" viewBox="0 0 24 24" style="width:20px;height:20px;stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const goalLeft = g => Math.max(0, g.n - g.got);
+const goalHtml = (g, k) => `<div class="goal${goalLeft(g) ? '' : ' done'}" data-g="${k}">${goalIcon(g)}<span>${goalLeft(g) ? (g.kind === 'score' ? goalLeft(g).toLocaleString() : goalLeft(g)) : tick}</span></div>`;
+function intro() {
+  const lv = G.lv, first = G.L === 1 && !prog.stars[1];
+  $('#card').innerHTML = `<div class="intro"><h2>Level ${G.L}</h2><p class="sub">${lv.goals.length > 1 ? 'Clear all of these' : lv.goals[0].kind === 'score' ? 'Score this many points' : lv.goals[0].kind === 'jelly' ? 'Clear all the jelly' : lv.goals[0].kind === 'crate' ? 'Break all the crates' : 'Collect these sweets'}</p>
+    <div class="glist">${lv.goals.map((g, k) => goalHtml({...g, got: 0}, k)).join('')}</div>
+    <div class="movesline">in ${lv.moves} moves</div>
+    ${first ? `<div class="legend"><svg viewBox="0 0 100 100"><use href="#sw3"/><use href="#ovr"/></svg><span>Line up 4 for a Rocket</span>
+      <svg viewBox="0 0 100 100"><use href="#sw4"/><use href="#ovb"/></svg><span>An L or T shape makes a Bomb</span>
+      <svg viewBox="0 0 100 100"><use href="#prism"/></svg><span>Line up 5 for a Prism. Swap it with a sweet to clear that colour</span></div>` : ''}
+    <div class="btns"><button class="primary" id="goBtn">Play</button></div></div>`;
+  $('#ov').classList.remove('hidden');
+  $('#goBtn').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); G.busy = false; idle(); };
+}
+
+/* ---------- drawing the board ---------- */
+let S = 44;
+function layout() {
+  const b = G.b, st = $('#stage'), aw = Math.min(innerWidth - 20, 572) - 12, ah = st.clientHeight - 16;
+  S = Math.max(26, Math.floor(Math.min(aw / b.W, ah / b.H, 70)));
+  boardEl.style.width = b.W * S + 'px'; boardEl.style.height = b.H * S + 'px';
+  boardEl.querySelectorAll('.lay,.fxl').forEach(l => { l.style.width = b.W * S + 'px'; l.style.height = b.H * S + 'px'; });
+  boardEl.querySelectorAll('[data-i]').forEach(el => { const i = +el.dataset.i; const [r, c] = b.rc(i); el.style.left = c * S + 'px'; el.style.top = r * S + 'px'; el.style.width = el.style.height = S + 'px'; });
+  for (const [id, el] of G.els) { el.style.width = el.style.height = S + 'px'; el.style.transition = 'none'; place(el, el._i); }
+}
+const xy = i => { const [r, c] = G.b.rc(i); return [c * S, r * S]; };
+function place(el, i, rr, cc) {
+  el._i = i;
+  const [x, y] = rr != null ? [cc * S, rr * S] : xy(i);
+  el.style.transform = `translate(${x}px,${y}px)`;
+}
+function pieceEl(x, i) {
+  const el = document.createElement('div');
+  el.className = 'pc'; el.style.width = el.style.height = S + 'px';
+  dress(el, x);
+  G.els.set(x.id, el); boardEl.querySelector('.pcs').appendChild(el);
+  place(el, i);
+  return el;
+}
+function dress(el, x) {
+  el._c = x.c; el._s = x.s;
+  el.classList.toggle('sp3', x.s === SP.BOMB); el.classList.toggle('sp4', x.s === SP.PRISM);
+  const ov = x.s === SP.RH ? '<svg viewBox="0 0 100 100"><use href="#ovr"/></svg>' : x.s === SP.RV ? '<svg viewBox="0 0 100 100" style="transform:rotate(90deg)"><use href="#ovr"/></svg>' : x.s === SP.BOMB ? '<svg viewBox="0 0 100 100"><use href="#ovb"/></svg>' : '';
+  el.innerHTML = `<div class="in">${sweet(x.c, x.s)}${ov}</div>`;
+}
+function buildBoard() {
+  const b = G.b;
+  G.els.clear();
+  let tiles = '', jel = '', cr = '';
+  for (let i = 0; i < b.N; i++) {
+    if (!b.valid(i)) continue;
+    const [r, c] = b.rc(i);
+    tiles += `<div class="cell" data-i="${i}" style="background:${(r + c) % 2 ? 'var(--tile2)' : 'var(--tile)'}"></div>`;
+    if (b.jelly[i]) jel += `<div class="jelly${b.jelly[i] > 1 ? ' j2' : ''}" data-i="${i}" data-j="${i}"></div>`;
+    if (b.crate[i]) cr += `<div class="crate" data-i="${i}" data-c="${i}"><svg viewBox="0 0 100 100"><use href="#crate${b.crate[i]}"/></svg></div>`;
+  }
+  boardEl.innerHTML = `<div class="lay">${tiles}</div><div class="lay">${jel}</div><div class="lay">${cr}</div><div class="lay pcs"></div><div class="fxl" id="fx"></div>`;
+  for (let i = 0; i < b.N; i++) if (b.p[i]) pieceEl(b.p[i], i);
+  layout();
+}
+// make the screen match the rules exactly (after every move, just in case)
+function sync() {
+  const b = G.b, seen = new Set();
+  for (let i = 0; i < b.N; i++) {
+    const x = b.p[i]; if (!x) continue;
+    seen.add(x.id);
+    let el = G.els.get(x.id);
+    if (!el) el = pieceEl(x, i);
+    if (el._c !== x.c || el._s !== x.s) dress(el, x);
+    if (el._i !== i) { el.style.transition = 'transform .15s'; place(el, i); }
+  }
+  for (const [id, el] of G.els) if (!seen.has(id)) { el.remove(); G.els.delete(id); }
+  boardEl.querySelectorAll('.jelly').forEach(el => { const i = +el.dataset.j; if (!b.jelly[i]) el.remove(); else el.classList.toggle('j2', b.jelly[i] > 1); });
+  boardEl.querySelectorAll('.crate').forEach(el => { const i = +el.dataset.c; if (!b.crate[i]) el.remove(); });
+}
+
+/* ---------- the numbers at the top ---------- */
+function renderHud(first) {
+  const b = G.b;
+  $('#movesN').textContent = b.moves; $('#movesBox').classList.toggle('low', b.moves <= 5 && b.moves > 0 && !G.over);
+  const gs = $('#goals');
+  if (first) gs.innerHTML = b.goals.map(goalHtml).join('');
+  else b.goals.forEach((g, k) => {
+    const el = gs.children[k], txt = goalLeft(g) ? (g.kind === 'score' ? goalLeft(g).toLocaleString() : String(goalLeft(g))) : '';
+    const span = el.querySelector('span');
+    if (span.textContent !== txt || (!txt && !el.classList.contains('done'))) {
+      span.innerHTML = txt || tick; el.classList.toggle('done', !txt);
+      el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    }
+  });
+  const top = G.lv.stars[2] * 1.08;
+  $('#sfill').style.width = Math.min(100, b.score / top * 100) + '%';
+  if (first) $('#sbar').querySelectorAll('.mk').forEach(m => m.remove());
+  [1, 2].forEach(k => {
+    let m = $('#sbar').querySelector(`.mk[data-k="${k}"]`);
+    if (!m) { m = document.createElement('div'); m.className = 'mk'; m.dataset.k = k; m.innerHTML = star(true); m.style.left = (G.lv.stars[k] / top * 100) + '%'; $('#sbar').appendChild(m); }
+    const on = b.score >= G.lv.stars[k];
+    if (on && !m.classList.contains('on')) { m.classList.add('on'); if (!first) Sound.star(k); }
+    if (!on) m.classList.remove('on');
+  });
+  countScore(b.score);
+}
+let scoreAnim = 0;
+function countScore(to) {
+  cancelAnimationFrame(scoreAnim);
+  const from = G.shownScore, t0 = performance.now();
+  const step = now => {
+    const f = Math.min(1, (now - t0) / 400), v = Math.round(from + (to - from) * f);
+    $('#scoreN').textContent = v.toLocaleString(); G.shownScore = v;
+    if (f < 1) scoreAnim = requestAnimationFrame(step);
+  };
+  scoreAnim = requestAnimationFrame(step);
+}
+
+/* ---------- swiping and tapping ---------- */
+(() => {
+  let down = null;
+  const cellAt = e => {
+    const r = boardEl.querySelector('.pcs').getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / S), rr = Math.floor((e.clientY - r.top) / S);
+    return G.b.at(rr, c);
+  };
+  boardEl.addEventListener('pointerdown', e => {
+    if (!G || G.busy || G.over) return;
+    const i = cellAt(e); if (i < 0 || !G.b.p[i]) return;
+    down = {i, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false};
+    try { boardEl.setPointerCapture(e.pointerId); } catch {}
+  });
+  boardEl.addEventListener('pointermove', e => {
+    if (!down || down.id !== e.pointerId || down.moved) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < S * .32) return;
+    down.moved = true;
+    const [r, c] = G.b.rc(down.i), j = Math.abs(dx) > Math.abs(dy) ? G.b.at(r, c + Math.sign(dx)) : G.b.at(r + Math.sign(dy), c);
+    select(-1); trySwap(down.i, j);
+  });
+  const up = e => {
+    if (!down || down.id !== e.pointerId) return;
+    const d = down; down = null;
+    if (d.moved || !G || G.busy) return;
+    // tapping: pick a sweet, then tap a neighbour to swap
+    if (G.sel >= 0 && G.sel !== d.i && G.b.canSwap(G.sel, d.i)) { const a = G.sel; select(-1); trySwap(a, d.i); }
+    else if (G.sel === d.i) select(-1);
+    else { select(d.i); Sound.tap(); }
+  };
+  boardEl.addEventListener('pointerup', up); boardEl.addEventListener('pointercancel', () => { down = null; });
+})();
+function select(i) {
+  if (G.sel >= 0) { const x = G.b.p[G.sel], el = x && G.els.get(x.id); if (el) el.classList.remove('sel'); }
+  G.sel = i;
+  if (i >= 0) { const el = G.els.get(G.b.p[i].id); if (el) el.classList.add('sel'); }
+}
+
+/* ---------- making a move, and showing what happened ---------- */
+async function trySwap(a, b) {
+  if (!G || G.busy || G.over || b < 0 || !G.b.canSwap(a, b)) return;
+  clearHint();
+  G.busy = true;
+  const ids = [G.b.p[a].id, G.b.p[b].id];
+  const res = G.b.swap(a, b);
+  const g = G;
+  if (!res.ok) {
+    Sound.bad(); vibrate(15);
+    await moveTwo(ids, a, b); await moveTwo(ids, b, a);
+    if (G === g) { G.busy = false; idle(); }
+    return;
+  }
+  Sound.swap();
+  renderHud();
+  await playSteps(res.steps, ids);
+  if (G !== g) return;
+  sync(); renderHud();
+  G.busy = false;
+  afterMove();
+}
+async function moveTwo(ids, a, b) {
+  // the sweet that was at a goes to b, and the other the other way
+  const ea = G.els.get(ids[0]), eb = G.els.get(ids[1]);
+  for (const el of [ea, eb]) el.style.transition = 'transform .17s ease-in-out';
+  place(ea, b); place(eb, a);
+  await sleep(180);
+}
+const CHEERS = ['', '', 'Nice!', 'Great!', 'Amazing!', 'Unreal!'];
+async function playSteps(steps, ids) {
+  const g = G;
+  let fast = 1;
+  for (const st of steps) {
+    if (G !== g) return;
+    if (st.t === 'swap') await moveTwo(ids, st.a, st.b);
+    else if (st.t === 'convert') {
+      Sound.prism();
+      for (const c of st.list) { const el = G.els.get(c.id); if (el) { dress(el, {c: el._c, s: c.s}); el.classList.remove('born'); void el.offsetWidth; el.classList.add('born'); } }
+      await sleep(420);
+    } else if (st.t === 'clear') {
+      showClear(st);
+      await sleep(260 * fast);
+      renderHud();
+    } else if (st.t === 'fall') {
+      await showFall(st, fast);
+      fast = Math.max(.6, fast * .88);
+    } else if (st.t === 'shuffle') {
+      cheer('Shuffle!');
+      await sleep(500);
+      for (const p of st.places) { const el = G.els.get(p.id); if (!el) continue; if (el._c !== p.c) dress(el, {c: p.c, s: el._s}); el.style.transition = 'transform .45s var(--ease)'; place(el, p.i); }
+      await sleep(500);
+    }
+  }
+}
+function showClear(st) {
+  const fx = $('#fx'), b = G.b, W = b.W * S, H = b.H * S;
+  let dots = 0;
+  for (const e of st.effects) {
+    const [x, y] = xy(e.i);
+    if (e.t === 'rh' || e.t === 'rh3' || e.t === 'rv' || e.t === 'rv3') {
+      const h = e.t[0] === 'r' && e.t[1] === 'h', thick = e.t.endsWith('3') ? 3 : 1, el = document.createElement('div');
+      el.className = 'beam';
+      if (h) { el.style.cssText = `left:0;top:${y + S / 2 - S * thick * .32}px;width:${W}px;height:${S * thick * .64}px;--from:scaleX(.05);transform-origin:${x + S / 2}px 50%`; }
+      else { el.style.cssText = `top:0;left:${x + S / 2 - S * thick * .32}px;height:${H}px;width:${S * thick * .64}px;--from:scaleY(.05);transform-origin:50% ${y + S / 2}px;background:linear-gradient(180deg,transparent,#fff 20%,#fff 80%,transparent)`; }
+      fx.appendChild(el); setTimeout(() => el.remove(), 420);
+      Sound.rocket();
+    } else if (e.t === 'bomb') {
+      const r = S * (e.big ? 3.6 : 2.6), el = document.createElement('div');
+      el.className = 'boom'; el.style.cssText = `left:${x + S / 2 - r}px;top:${y + S / 2 - r}px;width:${r * 2}px;height:${r * 2}px`;
+      fx.appendChild(el); setTimeout(() => el.remove(), 500);
+      Sound.bomb(); vibrate(30);
+      if (!reduced()) { boardEl.animate([{transform: 'translate(0,0)'}, {transform: 'translate(-4px,3px)'}, {transform: 'translate(4px,-3px)'}, {transform: 'translate(0,0)'}], {duration: 260}); }
+    } else if (e.t === 'prism') {
+      const r = S * (e.all ? 5 : 2), el = document.createElement('div');
+      el.className = 'ring'; el.style.cssText = `left:${x + S / 2 - r}px;top:${y + S / 2 - r}px;width:${r * 2}px;height:${r * 2}px`;
+      fx.appendChild(el); setTimeout(() => el.remove(), 600);
+      Sound.prism();
+    }
+  }
+  let sx = 0, sy = 0;
+  for (const c of st.cleared) {
+    const el = G.els.get(c.id), [x, y] = xy(c.i);
+    sx += x; sy += y;
+    if (el) { el.classList.add('pop'); G.els.delete(c.id); setTimeout(() => el.remove(), 260); }
+    if (dots < 90 && !reduced()) for (let k = 0; k < 3; k++, dots++) {
+      const d = document.createElement('i'); d.className = 'dot';
+      d.style.cssText = `left:${x + S / 2}px;top:${y + S / 2}px;background:${COLS[c.c] || '#fff'}`;
+      fx.appendChild(d);
+      const ang = Math.random() * Math.PI * 2, dist = S * (.5 + Math.random() * .7);
+      requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = `translate(${Math.cos(ang) * dist}px,${Math.sin(ang) * dist}px) scale(.3)`; d.style.opacity = '0'; }));
+      setTimeout(() => d.remove(), 520);
+    }
+  }
+  for (const j of st.jelly) { const el = boardEl.querySelector(`.jelly[data-j="${j.i}"]`); if (!el) continue; if (!j.left) { el.classList.add('gone'); setTimeout(() => el.remove(), 300); } else el.classList.remove('j2'); }
+  for (const c of st.crates) {
+    const el = boardEl.querySelector(`.crate[data-c="${c.i}"]`); if (!el) continue;
+    if (!c.left) { el.classList.add('gone'); setTimeout(() => el.remove(), 300); }
+    else { el.innerHTML = `<svg viewBox="0 0 100 100"><use href="#crate${c.left}"/><use href="#crack"/></svg>`; el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+  }
+  if (st.crates.length) Sound.crate();
+  for (const m of st.made) { const el = pieceEl(m, m.i); el.classList.add('born'); }
+  if (st.made.length) Sound.made();
+  if (st.cleared.length) Sound.pop(st.combo);
+  if (st.cleared.length) {
+    const p = document.createElement('div'); p.className = 'pts'; p.textContent = '+' + st.gained;
+    p.style.left = (sx / st.cleared.length + S / 2) + 'px'; p.style.top = (sy / st.cleared.length + S / 2) + 'px';
+    fx.appendChild(p); setTimeout(() => p.remove(), 820);
+  }
+  if (st.combo >= 2) cheer(CHEERS[Math.min(st.combo, CHEERS.length - 1)]);
+}
+async function showFall(st, fast) {
+  let longest = 0;
+  const per = 70 * fast;
+  for (const m of st.moves) {
+    const el = G.els.get(m.id); if (!el) continue;
+    const dur = Math.min(520, 90 + m.n * per); longest = Math.max(longest, dur);
+    el.style.transition = `transform ${dur}ms cubic-bezier(.5,0,.75,1.12)`; place(el, m.to);
+  }
+  const fresh = [];
+  for (const s of st.spawns) {
+    const el = pieceEl({id: s.id, c: s.c, s: s.s}, s.to);
+    el.style.transition = 'none'; place(el, s.to, s.fromR, s.fromC); el._i = s.to;
+    fresh.push([el, s]);
+  }
+  if (fresh.length) {
+    void boardEl.offsetWidth;
+    for (const [el, s] of fresh) { const dur = Math.min(560, 110 + (s.n + 1) * per); longest = Math.max(longest, dur); el.style.transition = `transform ${dur}ms cubic-bezier(.5,0,.75,1.12)`; place(el, s.to); }
+  }
+  await sleep(longest + 20);
+}
+function cheer(text) {
+  const el = document.createElement('div'); el.className = 'cheer'; el.textContent = text;
+  $('#stage').appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+
+/* ---------- a hint when you've been still a while ---------- */
+function idle() {
+  clearHint();
+  G.hintT = setTimeout(() => {
+    if (!G || G.busy || G.over) return;
+    const ms = G.b.movesList(); if (!ms.length) return;
+    const [a, b] = ms[Math.floor(Math.random() * ms.length)];
+    G.hint = [a, b].map(i => G.els.get(G.b.p[i].id)).filter(Boolean);
+    G.hint.forEach(el => el.classList.add('hint'));
+  }, 6000);
+}
+function clearHint() { if (!G) return; clearTimeout(G.hintT); (G.hint || []).forEach(el => el.classList.remove('hint')); G.hint = null; }
+
+/* ---------- winning and losing ---------- */
+async function afterMove() {
+  const b = G.b;
+  if (b.goalsDone()) return win();
+  if (b.moves <= 0) return lose();
+  idle();
+}
+async function win() {
+  const g = G; G.over = true; G.busy = true; clearHint();
+  cheer('Level clear!'); Sound.win();
+  await sleep(1100);
+  // the moves you didn't use become bonus points
+  while (G === g && G.b.moves > 0) {
+    G.b.moves--; G.b.score += 250;
+    const ps = [...G.els.values()], el = ps[Math.floor(Math.random() * ps.length)];
+    if (el) { el.classList.remove('born'); void el.offsetWidth; el.classList.add('born'); }
+    Sound.pop(Math.min(8, 8 - G.b.moves % 8)); renderHud();
+    await sleep(G.b.moves > 20 ? 50 : 110);
+  }
+  if (G !== g) return;
+  await sleep(400);
+  const L = G.L, score = G.b.score, stars = G.lv.stars, n = score >= stars[2] ? 3 : score >= stars[1] ? 2 : 1;
+  const newBest = !prog.best[L] || score > prog.best[L];
+  if (newBest) prog.best[L] = score;
+  prog.stars[L] = Math.max(prog.stars[L] || 0, n);
+  if (L >= prog.level) prog.level = L + 1;
+  saveProg();
+  const last = L >= LEVEL_COUNT;
+  $('#card').innerHTML = `<h2>Level ${L} done!</h2>
+    <div class="bigstars">${[1, 2, 3].map(k => star(false)).join('')}</div>
+    <div class="final" id="finalN">${score.toLocaleString()}</div>
+    ${newBest && prog.best[L] !== score ? '' : newBest ? `<div class="newrec">${star(true)}Best score</div>` : ''}
+    <div class="btns">${last ? '' : `<button class="primary" id="nextBtn">Next level<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>`}
+    <div class="two"><button class="secondary" id="againBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Again</button><button class="secondary" id="mapBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2.5 6 2.5 5.5-2.5v13.5l-5.5 2.5-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Map</button></div></div>`;
+  $('#ov').classList.remove('hidden');
+  const ss = $('#card').querySelectorAll('.bigstars svg');
+  for (let k = 0; k < n; k++) setTimeout(() => { ss[k].classList.add('on'); Sound.star(k); }, 300 + k * 320);
+  if (n === 3) setTimeout(confetti, 1200);
+  if (!last) $('#nextBtn').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); startLevel(L + 1); };
+  $('#againBtn').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); startLevel(L); };
+  $('#mapBtn').onclick = () => { Sound.tap(); goHome(); };
+}
+async function lose() {
+  const g = G; G.over = true; G.busy = true; clearHint();
+  await sleep(500);
+  if (G !== g) return;
+  Sound.lose();
+  $('#card').innerHTML = `<h2>Out of moves</h2><p class="sub">So close! Still to go:</p>
+    <div class="glist">${G.b.goals.map(goalHtml).join('')}</div>
+    <div class="btns">${G.extra ? '' : `<button class="primary" id="moreBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>5 more moves</button>`}
+    <div class="two"><button class="${G.extra ? 'primary' : 'secondary'}" id="againBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Try again</button><button class="secondary" id="mapBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2.5 6 2.5 5.5-2.5v13.5l-5.5 2.5-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Map</button></div></div>`;
+  $('#ov').classList.remove('hidden');
+  if (!G.extra) $('#moreBtn').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); G.extra = true; G.over = false; G.busy = false; G.b.moves += 5; renderHud(); idle(); };
+  $('#againBtn').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); startLevel(G.L); };
+  $('#mapBtn').onclick = () => { Sound.tap(); goHome(); };
+}
+function confetti() {
+  if (reduced()) return;
+  const cols = ['#ef3b5d', '#ffcf1f', '#3b8bf6', '#2fc163', '#a24ef0', '#fb8a1e'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('i'), d = 1.6 + Math.random() * 1.6;
+    p.style.cssText = `position:fixed;z-index:25;left:${Math.random() * 100}vw;top:-12px;width:9px;height:12px;border-radius:3px;background:${cols[i % cols.length]};pointer-events:none;transition:transform ${d}s cubic-bezier(.3,.6,.5,1),opacity ${d}s;`;
+    document.body.appendChild(p);
+    requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transform = `translate(${(Math.random() - .5) * 160}px,${innerHeight + 40}px) rotate(${Math.random() * 720}deg)`; p.style.opacity = '.2'; }));
+    setTimeout(() => p.remove(), d * 1000 + 100);
+  }
+}
+
+/* ---------- pausing and leaving ---------- */
+function pauseCard() {
+  if (!G || G.over) return;
+  $('#card').innerHTML = `<h2>Paused</h2><p class="sub">Level ${G.L}</p>
+    <div class="btns"><button class="primary" id="resBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Carry on</button>
+    <div class="two"><button class="secondary" id="restBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Restart</button><button class="secondary" id="setBtn"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</button></div>
+    <button class="secondary" id="mapBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2.5 6 2.5 5.5-2.5v13.5l-5.5 2.5-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Map</button></div>`;
+  $('#ov').classList.remove('hidden');
+  $('#resBtn').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); };
+  $('#restBtn').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); startLevel(G.L); };
+  $('#setBtn').onclick = () => RZ && RZ.openMenu();
+  $('#mapBtn').onclick = () => { Sound.tap(); goHome(); };
+}
+$('#pauseBtn').onclick = () => { Sound.tap(); pauseCard(); };
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !G || RZ && RZ.menuOpen) return;
+  e.preventDefault();
+  if (!$('#ov').classList.contains('hidden')) { if ($('#resBtn')) $('#ov').classList.add('hidden'); }
+  else pauseCard();
+});
+function goHome() {
+  if (G) clearHint();
+  G = null; $('#ov').classList.add('hidden'); $('#game').classList.add('hidden'); $('#home').classList.remove('hidden');
+  renderMap();
+}
+
+renderMap();
+
+/* ---------- Rizzo Games hooks (menu, updates) ---------- */
+window.RizzoHooks = {
+  previewSound: () => Sound.pop(3),
+  canReload: () => !G,   // never update in the middle of a level
+  leaveWarning: () => G && !G.over ? 'You are in the middle of a level.' : '',
+};
+</script>
+</body>
+</html>
