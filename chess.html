@@ -159,6 +159,33 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;str
   .acts{grid-column:2;grid-row:5;margin-top:0}
 }
 
+/* ================= PUZZLES ================= */
+#home.puz .row2{grid-template-columns:1fr}
+#home.puz .row2>div:first-child{display:none}
+.pprog{flex:1;display:flex;align-items:center;gap:10px;padding:6px 8px}
+.pprog .bar{flex:1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.pprog .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#e0832b,#f5b14a)}
+.pprog b{font-weight:900;font-size:.92rem;white-space:nowrap}
+#game.puz #barTop,#game.puz #barBot,#game.puz .acts:not(.pacts){display:none}
+.pinfo{flex:none;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--panel);box-shadow:0 2px 8px var(--shade);min-height:64px;transition:background .25s,box-shadow .25s}
+.pinfo .av{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--soft)}
+.pinfo .av svg{width:36px;height:36px}
+.pinfo .tx{flex:1;min-width:0}
+.pinfo b{display:block;font-weight:900;font-size:1.08rem}
+.pinfo small{display:block;color:var(--muted);font-weight:800;font-size:.85rem}
+.pinfo .num{padding:5px 10px;border-radius:99px;background:var(--soft);font-weight:900;font-size:.85rem;color:var(--muted);white-space:nowrap}
+.pinfo.ok{box-shadow:0 0 0 2.5px var(--ok),0 2px 8px var(--shade)}
+.pinfo.ok b{color:var(--ok)}
+.pinfo.bad{box-shadow:0 0 0 2.5px var(--bad),0 2px 8px var(--shade);animation:shake .35s}
+.pinfo.bad b{color:var(--bad)}
+.pinfo.done{background:color-mix(in srgb,var(--ok) 16%,var(--panel));box-shadow:0 0 0 2.5px var(--ok),0 2px 8px var(--shade)}
+.pinfo.done b{color:var(--ok)}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.pacts button.go{background:linear-gradient(180deg,#59d38a,var(--ok));color:#fff;animation:nudge 1.2s ease-in-out infinite}
+.pacts button.go .ic{color:#fff}
+@keyframes nudge{50%{transform:scale(1.06)}}
+@media (min-width:900px) and (min-aspect-ratio:5/4){#pinfo{grid-column:2;grid-row:2}.pacts{grid-column:2;grid-row:5}}
+
 /* ================= CARDS AND PANELS ================= */
 .over{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(12,10,8,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .2s}
 @keyframes fade{from{opacity:0}}
@@ -228,6 +255,7 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;str
     <button class="iconbtn" id="flipBtn" aria-label="Turn the board round"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l-3 3M17 7l3 3"/></svg></button>
   </div>
   <div class="pbar" id="barTop"></div>
+  <div class="pinfo hidden" id="pinfo"></div>
   <div class="boardwrap"><div class="board" id="board"></div></div>
   <div class="pbar" id="barBot"></div>
   <div class="moves" id="moves"></div>
@@ -236,6 +264,12 @@ svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;str
     <button id="hintBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Hint</button>
     <button id="drawBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M7 11l3-3 2 2 3-3 3 3M4 15c3 2 13 2 16 0"/><path d="M5 19h14"/></svg>Draw</button>
     <button id="resignBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M5 21V4M5 4h13l-3 4 3 4H5"/></svg>Resign</button>
+  </div>
+  <div class="acts pacts hidden" id="pacts">
+    <button id="pHint"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Hint</button>
+    <button id="pRetry"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Retry</button>
+    <button id="pShow"><svg class="ic" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Solution</button>
+    <button id="pNext"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>Next</button>
   </div>
 </div>
 
@@ -582,7 +616,28 @@ function CHESS() {
     if (level === 'easy' && scores.length > 2 && Math.random() < .3) bestMove = scores[1 + Math.floor(Math.random() * 2)][0];
     return {from: bestMove.from, to: bestMove.to, promo: bestMove.promo, nodes, ms: Date.now() - t0, depth: lastDepth};
   }
-  return {P, N, B, R, Q, K, W, BL, fromFEN, toFEN, key, clone, attacked, inCheck, legal, pseudo, make, unmake, result, san, start960, startFEN, think, sqName, parseSq, evaluate, LET};
+  /* ---------- the mate solver (for puzzles) ---------- */
+  // can the side to move force checkmate within n moves?
+  function canMate(p, n) {
+    const order = legal(p).map(m => { make(p, m); const c = inCheck(p, p.side); unmake(p); return [m, c]; }).sort((a, b) => b[1] - a[1]);
+    for (const [m, chk] of order) {
+      if (n === 1 && !chk) continue;
+      make(p, m); const ok = forced(p, n); unmake(p);
+      if (ok) return true;
+    }
+    return false;
+  }
+  // the defender is to move: does every reply still lose within n - 1 more moves?
+  function forced(p, n) {
+    const ms = legal(p);
+    if (!ms.length) return inCheck(p, p.side);
+    if (n === 1) return false;
+    for (const d of ms) { make(p, d); const ok = canMate(p, n - 1); unmake(p); if (!ok) return false; }
+    return true;
+  }
+  function mateDepth(p, max) { for (let n = 1; n <= max; n++) if (canMate(p, n)) return n; return 0; }
+  function mateMoves(p, n) { const out = []; for (const m of legal(p)) { make(p, m); if (forced(p, n)) out.push(m); unmake(p); } return out; }
+  return {P, N, B, R, Q, K, W, BL, fromFEN, toFEN, key, clone, attacked, inCheck, legal, pseudo, make, unmake, result, san, start960, startFEN, think, sqName, parseSq, evaluate, LET, canMate, forced, mateDepth, mateMoves};
 }
 
 /* ======================================================================
@@ -612,6 +667,9 @@ const VARIANTS = [
   {id: 'anti', name: 'Antichess', col: '#0891b2', blurb: 'Lose all your pieces to win', rule: 'If you can take a piece, you must. The king is just another piece: there is no check, and it can be taken. Pawns can become kings too. You win by losing every piece, or by having no moves left.'},
 ];
 const VBY = Object.fromEntries(VARIANTS.map(v => [v.id, v]));
+// the home screen's cards: Puzzles, then the ways to play
+const PUZ_CARD = {id: 'puzzles', name: 'Puzzles', col: '#e0832b', blurb: 'Find the checkmate: in 1, 2 or 3 moves'};
+const CARDS = [PUZ_CARD, ...VARIANTS];
 const LEVELS = [{id: 'easy', name: 'Easy'}, {id: 'medium', name: 'Medium'}, {id: 'hard', name: 'Hard'}];
 
 /* ---------- the pieces (drawn for this game) ---------- */
@@ -681,17 +739,19 @@ function vArt(v) {
   if (v === 'c960') { const row = ['r', 'b', 'k', 'q', 'n', 'n', 'b', 'r'].map(c => ({p: 1, n: 2, b: 3, r: 4, q: 5, k: 6})[c]); row.forEach((t, f) => { extra += at(t | 8, f, 0) + at(t, f, 7); }); for (let f = 0; f < 8; f++) extra += at(1 | 8, f, 1) + at(1, f, 6); extra += `<path d="M30 40c10-8 30-8 40 0" fill="none" stroke="${VBY.c960.col}" stroke-width="3" stroke-linecap="round"/><path d="M66 34l4 6-7 1" fill="none" stroke="${VBY.c960.col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`; }
   if (v === 'koth') extra = `<rect x="37.5" y="37.5" width="25" height="25" fill="${VBY.koth.col}" opacity=".55"/><rect x="37.5" y="37.5" width="25" height="25" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="3 2"/>` + at(C.K, 4, 4, 18) + `<path d="M50 30V20l8 3-8 3" fill="#ffc83d" stroke="#6b4a2e" stroke-width="1.5"/>`;
   if (v === 'check3') extra = at(C.K | 8, 3, 3, 24) + [0, 1, 2].map(k => `<circle cx="${30 + k * 20}" cy="80" r="7" fill="${VBY.check3.col}" stroke="#fff" stroke-width="2"/><path d="M${27 + k * 20} 80h6M${30 + k * 20} 77v6" stroke="#fff" stroke-width="2"/>`).join('');
+  if (v === 'puzzles') extra = at(C.K | 8, 6, 0, 16) + at(C.Q, 6, 1, 16) + at(C.K, 5, 2, 14) + `<rect x="75" y="0" width="12.5" height="12.5" fill="#ff4d4d" opacity=".55"/><circle cx="50" cy="68" r="22" fill="#e0832b" stroke="#fff" stroke-width="3"/><path d="M42 62h16M42 74h16M46 56l-3 24M57 56l-3 24" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>`;
   if (v === 'anti') extra = at(C.Q, 2, 3, 20) + at(C.R, 5, 4, 20) + `<path d="M25 20l50 60M75 20L25 80" stroke="${VBY.anti.col}" stroke-width="5" stroke-linecap="round" opacity=".85"/>`;
   return `<svg class="mart" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="vc-${v}"><rect width="100" height="100" rx="10"/></clipPath><g clip-path="url(#vc-${v})">${s}${extra}</g></svg>`;
 }
-let cardIdx = Math.max(0, VARIANTS.findIndex(v => v.id === prefs.variant));
+let cardIdx = Math.max(0, CARDS.findIndex(v => v.id === prefs.variant));
 function renderCards() {
-  $('#modes').innerHTML = VARIANTS.map((v, k) => {
-    const st = stats.byVariant[v.id] || 0;
+  $('#modes').innerHTML = CARDS.map((v, k) => {
+    const st = v.id === 'puzzles' ? 0 : stats.byVariant[v.id] || 0;
+    if (v.id === 'puzzles') { const n = puzSolved(); return `<button class="mode${k === cardIdx ? ' active' : ''}" data-k="${k}" style="--vc:${v.col}" aria-label="${v.name}">${n ? `<span class="pb">${n} solved</span>` : ''}${vArt('puzzles')}<h2>${v.name}</h2><p>${v.blurb}</p></button>`; }
     return `<button class="mode${k === cardIdx ? ' active' : ''}" data-k="${k}" style="--vc:${v.col}" aria-label="${v.name}">${st ? `<span class="pb">${st} game${st > 1 ? 's' : ''}</span>` : ''}${vArt(v.id)}<h2>${v.name}</h2><p>${v.blurb}</p></button>`;
   }).join('');
-  $('#modeDots').innerHTML = VARIANTS.map((_, k) => `<i class="${k === cardIdx ? 'on' : ''}"></i>`).join('');
-  $('#modePrev').disabled = cardIdx === 0; $('#modeNext').disabled = cardIdx === VARIANTS.length - 1;
+  $('#modeDots').innerHTML = CARDS.map((_, k) => `<i class="${k === cardIdx ? 'on' : ''}"></i>`).join('');
+  $('#modePrev').disabled = cardIdx === 0; $('#modeNext').disabled = cardIdx === CARDS.length - 1;
   requestAnimationFrame(() => scrollToCard(cardIdx, true));
 }
 function scrollToCard(k, instant) {
@@ -704,8 +764,10 @@ function setCard(k) {
   cardIdx = k;
   [...$('#modes').children].forEach((c, j) => c.classList.toggle('active', j === k));
   [...$('#modeDots').children].forEach((c, j) => c.classList.toggle('on', j === k));
-  $('#modePrev').disabled = k === 0; $('#modeNext').disabled = k === VARIANTS.length - 1;
-  prefs.variant = VARIANTS[k].id; savePrefs(); renderPlay();
+  $('#modePrev').disabled = k === 0; $('#modeNext').disabled = k === CARDS.length - 1;
+  const was = prefs.variant; prefs.variant = CARDS[k].id; savePrefs();
+  if ((was === 'puzzles') !== (prefs.variant === 'puzzles')) renderOpts();
+  renderPlay();
 }
 (() => {   // swiping and dragging the variant cards
   const m = $('#modes');
@@ -739,9 +801,19 @@ function setCard(k) {
     if (k !== cardIdx) { scrollToCard(k); setCard(k); Sound.tap(); } else { Sound.tap(); newGame(); }
   });
   $('#modePrev').onclick = () => { if (cardIdx > 0) { scrollToCard(cardIdx - 1); setCard(cardIdx - 1); Sound.tap(); } };
-  $('#modeNext').onclick = () => { if (cardIdx < VARIANTS.length - 1) { scrollToCard(cardIdx + 1); setCard(cardIdx + 1); Sound.tap(); } };
+  $('#modeNext').onclick = () => { if (cardIdx < CARDS.length - 1) { scrollToCard(cardIdx + 1); setCard(cardIdx + 1); Sound.tap(); } };
 })();
 function renderOpts() {
+  $('#home').classList.toggle('puz', prefs.variant === 'puzzles');
+  if (prefs.variant === 'puzzles') {
+    const lv = puz.lvl;
+    $('#opt1Lbl').textContent = 'Puzzles';
+    $('#opt1').innerHTML = [1, 2, 3].map(n => `<button data-plvl="${n}" class="${lv === n ? 'on' : ''}">Mate in ${n}</button>`).join('');
+    const total = PZ[lv].length, done = PZ[lv].filter((_, i) => puz.done[lv + '-' + i]).length;
+    $('#opt2Lbl').textContent = 'Solved';
+    $('#opt2').innerHTML = `<div class="pprog"><span class="bar"><i style="width:${total ? done / total * 100 : 0}%"></i></span><b>${done} / ${total}</b></div>`;
+    return;
+  }
   document.querySelectorAll('#oppSeg button').forEach(b => b.classList.toggle('on', b.dataset.opp === prefs.opp));
   if (prefs.opp === 'cpu') {
     $('#opt1Lbl').textContent = 'Level';
@@ -757,6 +829,14 @@ function renderOpts() {
   }
 }
 function renderPlay() {
+  if (prefs.variant === 'puzzles') {
+    const lv = puz.lvl, i = Math.min(puz.at[lv] || 0, PZ[lv].length - 1);
+    $('#playBtn').firstChild.textContent = 'Solve';
+    $('#playSub').textContent = `Mate in ${lv} · puzzle ${i + 1} of ${PZ[lv].length}`;
+    $('#resume').classList.add('hidden');
+    return;
+  }
+  $('#playBtn').firstChild.textContent = 'New game';
   const v = VBY[prefs.variant];
   $('#playSub').textContent = prefs.opp === 'cpu' ? `${v.name} · vs Computer, ${LEVELS.find(l => l.id === prefs.level).name}` : `${v.name} · pass and play${prefs.clock ? ` · ${prefs.clock} min each` : ''}`;
   const s = load(SAVE_KEY, null);
@@ -771,6 +851,7 @@ $('#oppSeg').addEventListener('click', e => { const b = e.target.closest('button
 ['#opt1', '#opt2'].forEach(id => $(id).addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.plvl) { puz.lvl = +d.plvl; savePuz(); }
   if (d.level) prefs.level = d.level; if (d.side) prefs.side = d.side; if (d.clock) prefs.clock = +d.clock; if (d.flip) prefs.flip = d.flip === '1';
   savePrefs(); Sound.tap(); renderOpts(); renderPlay();
 }));
@@ -783,6 +864,7 @@ $('#resume').onclick = () => { Sound.tap(); const s = load(SAVE_KEY, null); if (
 let G = null;
 const boardEl = $('#board');
 function newGame() {
+  if (prefs.variant === 'puzzles') return startPuzzle(puz.lvl, Math.min(puz.at[puz.lvl] || 0, PZ[puz.lvl].length - 1));
   const v = prefs.variant, rnd = Math.random;
   const human = prefs.opp === 'cpu' ? (prefs.side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : prefs.side) : null;
   startGame({variant: v, opp: prefs.opp, level: prefs.level, human, flip: prefs.flip, clock: prefs.clock, back: v === 'c960' ? C.start960(rnd) : null, moves: [], clocks: prefs.clock ? [prefs.clock * 60, prefs.clock * 60] : null, over: false});
@@ -794,7 +876,7 @@ function startGame(s) {
   for (const u of s.moves) { const m = findMove(u); if (!m) break; G.sans.push(C.san(G.pos, m)); trackCap(m); C.make(G.pos, m); G.lastMove = m; }
   G.moves = G.moves.slice(0, G.sans.length);
   G.view = s.opp === 'cpu' ? (s.human === 'b' ? 8 : 0) : (s.flip ? G.pos.side : 0);
-  $('#home').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#home').classList.add('hidden'); $('#game').classList.remove('hidden'); setPuzzleLook(false);
   const v = VBY[s.variant]; $('#vName').textContent = v.name; $('.vchip span').style.setProperty('--vc', v.col);
   buildBoard(); refresh(); save();
   afterMove(true);
@@ -805,9 +887,9 @@ function findMove(u) {
   return C.legal(G.pos).find(m => m.from === from && m.to === to && (m.promo || 0) === promo);
 }
 function trackCap(m) { if (m.cap && m.flag !== 'c') G.caps[(m.piece & 8) ? 1 : 0].push(m.cap); }
-const human = () => !G.ended && (G.opp === 'friend' || (G.pos.side === (G.human === 'b' ? 8 : 0)));
+const human = () => G.puzzle ? !G.ended && !G.busy && G.pos.side === G.puzzle.side : !G.ended && (G.opp === 'friend' || (G.pos.side === (G.human === 'b' ? 8 : 0)));
 function save() {
-  if (!G) return;
+  if (!G || G.puzzle) return;
   keep(SAVE_KEY, {variant: G.variant, opp: G.opp, level: G.level, human: G.human, flip: G.flip, clock: G.clock, back: G.back, moves: G.moves, clocks: G.clocks, over: !!G.ended});
 }
 
@@ -894,7 +976,8 @@ function refresh() {
     const out = [m.to]; if (m.flag === 'c' && m.rook !== m.to) out.push(m.rook);
     return out.filter(t => !seen.has(t) && seen.add(t)).map(t => { const [x, y] = vxy(t); return `<div class="dot${p.b[t] && m.flag !== 'c' || m.flag === 'e' ? ' cap' : ''}" style="left:${x * 12.5}%;top:${y * 12.5}%"></div>`; }).join('');
   }).join('');
-  renderBars(); renderMoves();
+  if (G.puzzle) renderPinfo(); else renderBars();
+  renderMoves();
   $('#undoBtn').disabled = !G.moves.length || G.thinking;
   $('#hintBtn').disabled = !human() || G.thinking;
   $('#drawBtn').disabled = !!G.ended || !G.moves.length;
@@ -1010,6 +1093,7 @@ async function playMove(m, dragged) {
 }
 async function afterMove(first) {
   if (!G) return;
+  if (G.puzzle) return puzzleAfter(first);
   G.legal = C.legal(G.pos);
   const r = C.result(G.pos, G.legal);
   refresh();
@@ -1192,11 +1276,173 @@ function endGame(r) {
 }
 
 /* ======================================================================
+   PUZZLES: find the checkmate in 1, 2 or 3 moves
+   Every puzzle was found by the mate solver in games the computer played
+   against itself, and has exactly one winning first move. After that,
+   any move that still mates in time counts, and the other side always
+   defends as stubbornly as it can.
+   Each puzzle is "position|the main line" (moves as from-to squares).
+   ====================================================================== */
+const PZ_DATA = {
+  1: "7B/8/2k5/8/8/1p3p2/8/K1B1q3 b - -|e1c1;Q7/p3b3/4b3/k2p1p1P/P2P4/2K5/8/8 w - -|a8a7;1rb5/p6k/p1p3pn/P6r/4PP2/3B3P/8/K5NR b - -|h5a5;8/6R1/3ppp2/p1p5/1p2P3/7K/R7/3k4 w - -|g7g1;4k3/8/3rPP2/2p2P2/7p/pp6/8/1K4N1 b - -|d6d1;5b2/3k1B1p/rp3p2/p1p3p1/P2N4/1P6/2PPP1q1/1RBQK1N1 b - -|g2g1;1r6/2kq4/1p4pr/p2Qp2p/P6P/P5PN/1KP1P3/3R4 w - -|d5d7;3k4/6Qp/2Pp4/P7/r2p1p2/5P2/3K4/8 w - -|g7d7;5r2/p1p2pk1/P1P5/7K/1P5P/8/B2P4/6r1 b - -|f8h8;4k1nr/1rp1bpp1/2pppq2/p6p/2P1PB1N/6PP/PP2NP2/2KR1B1R b h -|f6b2;2Q5/8/3p4/p3k2n/PP1pP3/3P4/7K/8 w - -|c8f5;rn6/p1pb1kq1/1p1p1p1p/1P2p3/1QP4P/N2PPp2/P5BK/2R5 b - -|g7g2;7r/4p3/1p3p1b/p4P2/2k5/B3P1r1/PQ1K4/8 w - -|b2b3;b5r1/2p4n/8/P2k3p/3Bp2P/2p1P3/2P1P3/2K5 b - -|g8g1;2Q5/8/1P4pk/P7/1p5P/4q1p1/6B1/b4K1R b - -|e3f2;7k/8/2p5/P6P/1b3P2/1B1p2Q1/6K1/6b1 w - -|g3g8;1r2k1nr/p1p1bpp1/b1pppq2/7p/2P1PB1N/3P2PP/PP2NP2/2KR1B1R b h -|f6b2;4r3/2p1P2k/6pP/3p1b2/1P3P2/1pQ1K3/1P1BPN2/5r2 w - -|c3g7;3k1b2/3P1B1p/rp3p2/pNp3p1/P7/1P6/2PPP1q1/1RBQK1N1 b - -|g2g1;rn1q1bn1/p1p1p2p/4k1p1/8/1Pp3bP/2p5/P1PPPPP1/RQ2KB1R b A -|d8d2;5r2/1b3k1p/1qn2p1P/pppp1P2/7N/BPP4P/P2P2B1/RN1KR3 w - -|g2d5;q7/2ppbk2/4r3/P1P2K1p/1p1P4/5b2/R7/1N4Q1 b - -|a8e4;rr2k3/3b1p2/p1p2P2/P6P/1Ppp4/5P2/1RP1K3/5BR1 w - -|g1g8;4r3/p5rn/p1p3p1/P1kp3p/5K1P/1PPpP1P1/3B1R2/1N3R2 b - -|g7f7;q7/2ppbk2/4r3/2P4p/Pp1P1K2/8/R7/1N4Qb b - -|a8f3;r1q2r2/p4p2/7p/p1ppp3/3k4/PP3K1P/2PP1P1P/2R1NR2 w - -|c2c3;1Qb2b1r/2ppkppp/1p3q2/p3p3/4P1n1/2P5/PP1P1PPP/RNBBK1NR b HA -|f6f2;4q1nr/2p5/4p1pp/4p3/k1P2PPP/1nP1K2R/2R5/8 w - -|c2a2;rq3r2/p4p2/7p/p1ppp3/3k4/PP3K1P/2PP1P1P/R3NR2 w - -|c2c3;rn4nr/ppp1kp2/1Q1p2p1/4p1qp/PPP5/3P3P/4PP1P/2R1KB1R b H -|g5c1;1r3bn1/4p1pr/4kp1p/pp5Q/P2pPP2/p2P1KPN/2P4P/5R2 w - -|h5d5;1r3b1r/pbp3p1/1pk3qn/3pP2p/P4P2/2N5/RBP3PP/3QKB1R w H -|d1d5;1rbr2k1/p3b1p1/1pp2qnp/2np4/5P1P/N2P2Kp/PPPN4/R1BQ3R b - -|f6f4;5bnr/4r1p1/P2p1p1k/8/1p2PPQP/8/R1P3R1/3K2N1 w - -|g4g6;r7/3n2rk/pp2pp2/3p3p/P2P1K1P/4PQ2/1P2N1PR/2q2B2 b - -|c1c7;1r3kr1/qp1R4/1b1Np1p1/p1p3p1/P1P3p1/6P1/1P2PPB1/R1K3N1 w - -|d7f7;5bn1/4p1pr/4kp1p/p6Q/p2pPP2/2rP2PN/p1P3KP/2R5 w - -|h5d5;5bbr/8/1p3p1k/p6p/P1PnpP1K/7P/5R2/2QB2N1 b - -|d4f5;rn4q1/p1pp1r2/P3pP2/3kP3/5P2/N1PBQ2P/3P3R/B4KN1 w - -|d3e4;r3k1n1/p2qpp1p/n1p3pb/8/pP2K3/3PP3/2P3PP/1R1Q1BNR b a -|d7d5;1n1n4/7r/1p1q1p2/2k1p2P/4P3/2B5/Q4PR1/1K3BN1 w - -|a2c4;2b3nQ/3pp2p/1p1k2p1/1Pn2p2/2P2P1P/r2PPKP1/6B1/6NR w - -|h8e5;1r3b2/N3p1pr/1P1p3p/1Q2nPq1/PB1kp3/1P5P/R1P1K3/6NR w - -|c2c3;1q2r3/3n4/1p3p1b/n3p3/1k2P2P/7N/1B2QP2/1b1K1B1R w - -|e2b5;1kbq4/3nn2r/3p2p1/pN3p1p/5P1P/1KPP1B2/P3P3/2R1NQB1 w - -|g1a7;r1bqk2r/p1p1pp1p/2p2n2/1p4p1/4P2P/4KNP1/PPP1BP2/R1B3QR b a -|f6g4;rnb2qnr/1p2p2p/8/p1pp1p1k/P7/2PPQPP1/R1P1P1BP/2B1K1R1 w - d6|e3g5;8/3bq1br/rp3p1p/pk2pPp1/6Q1/1PPP2PP/3RK3/B3N2R w - -|g4c4;1r1k1rb1/3np2p/1pp5/p2p4/P2PqPpR/NPK3P1/1BP1P3/4Q1N1 b - -|e4e3;rn1q4/p1pp1r2/P3pP2/3kP3/5P2/N1PBQ2P/3PR3/B4KN1 w - -|d3e4;rn1qk1n1/pbpp1p2/1p2p1pr/8/PP1P2p1/4P2P/2PQPK1R/1RB2BN1 b a -|d8h4;rn3knr/1ppq1ppp/4b3/p2pK3/5BP1/P4P2/P1P1P2P/R2Q1BNR b - -|b8c6;1r3kr1/qp1b3R/1bpNp1p1/p5p1/P1P3p1/6P1/1P2PPB1/R1K3N1 w - -|h7f7;r3kbn1/1pq1ppp1/2n4r/p2p1b1p/P7/1P3P1P/R1PPP1P1/2BQKBNR b Ha -|c7g3;2rq1r2/ppp1bp2/2kp3p/4p1pR/P3n3/1P2P1P1/2PPQP2/RNB1K1N1 w - -|e2b5;rn1qk1n1/p3pp1p/2p3pb/1p2K3/PP6/3PP3/b1P1Q1PP/1NR2BNR b a -|d8d5;r4bnr/n1ppp2p/1p3pq1/p2K4/P5kP/BPP3P1/R2P1PQ1/1N4N1 b - -|g6d3;r3kbnr/pbqnpp1p/1pp3p1/3p4/6PP/1PP2P2/PB1PP3/RN1QKBNR b ha -|c7g3;rnb3r1/3p2pn/ppp1q2p/8/5kNP/P2B1P2/P1PP1KP1/R1BQ2R1 w - -|g2g3;r1bq2nr/pp1pkpbp/6p1/3Pp3/P1N1Q1P1/R7/2p1PP1P/4KBNR b H g3|c2c1q",
+  2: "4r3/6b1/6p1/3pPpKp/7P/k3P1P1/2R4R/6r1 b - -|g1g3 g5f4 g7e5;2br4/1pP2p1p/p1pkp1pn/P7/2P1BPPP/3P1K2/1Q5R/8 w - -|c7d8q d6c5 b2a3;k7/r6P/1p2B3/p1pP4/P7/P7/K7/8 w - -|h7h8q a8b7 h8c8;8/6p1/5qP1/p6P/p1P5/P4k1K/1P6/6B1 b - -|f6f5 h3h4 f5g4;k5BR/8/1p6/p7/P1P1p3/P6p/1K6/4r3 w - -|g8d5 a8a7 h8a8;6r1/p4k1b/2p1p3/Ppb2N2/3q1P2/P7/1RK3PP/2B2R2 b - -|h7f5 c2b3 d4c4;2n5/3P4/k3rppb/P2p1p1p/P4P1P/N1B1P1K1/4R1PR/6r1 w - -|d7c8q a6a7 a3b5;r3r3/3k1pp1/p3q3/1p5p/1p2P2P/6P1/P2PKR2/1N1Q4 b - -|e6e4 e2f1 e4h1;4krb1/N1p2q1r/2Pp3p/p3pp2/p1P5/3K2RN/1P2P1BP/4b1BR b - -|f7c4 d3e3 c4b3;3Q4/8/4Bp1p/1p2p2P/4P3/5R2/1k4K1/q7 w - -|d8d2 b2b1 f3f1;6r1/8/5r2/1k1pp3/7p/3P3P/2R1KP1P/7R w - -|h1b1 b5a6 c2a2;1B6/6p1/6P1/p6P/p1q5/P1P2k1K/1P6/8 b - -|c4g4 h3h2 g4g2;1r6/8/5r2/1k1pp3/7p/3PK2P/2R2P1P/7R w - -|h1b1 b5a6 c2a2;4Q3/8/1P4pk/P7/1pq4P/6p1/6B1/b5KR b - -|a1d4 e8e3 d4e3;2r4q/4p1k1/n1pp1ppp/8/p2P1N1P/3QPP2/1PP5/R1B1K3 w - -|d3g6 g7f8 f4e6;2b1r2k/r1p1p1b1/3qn1pp/1P1p4/1P1P1PpP/1pQ1K3/1P1BP2R/1N3B1N b - -|d6f4 e3d3 f4e4;6k1/1b6/r1pp4/p4Qpp/2P5/4K2P/6P1/5R2 w - -|f5g6 g8h8 f1f8;7Q/r7/b1K1k2p/1n1p3P/1P3p2/PB3P2/8/2R5 w - -|c1e1 e6f7 b3d5;1rn1r3/4q3/k1P2ppb/P2p1p1p/P4P1P/4P2N/2R2KP1/N3B2R b - -|e7e3 f2f1 e3e1;8/4q1br/1pP3pk/p7/P1PP3P/1P4p1/6B1/2R3KR b - -|e7e3 g1f1 e3f2;6k1/1bp5/r1pP4/p4Qpp/2P5/7P/4K1P1/5R2 w - -|f5g6 g8h8 f1f8;r2qkb1r/1b1pp1pn/ppp5/4P2p/PPP1P2P/3B2P1/5P2/RN1QK2R w HAh -|d1h5 g7g6 h5g6;6r1/pr6/2q5/1k1p2P1/1P1P4/2P4R/Q7/1N4K1 w - -|a2a5 b5c4 b1d2;1n1r4/8/7P/R3p3/3k1N2/1p6/8/1KBq4 b - -|d1c2 b1a1 c2c1;3Q1bkr/7p/p2p4/2p1pB2/2P5/P4b1P/RP1B4/4K2n w - -|f5e6 g8g7 d8g5;6kq/1b6/1p1p1p1p/2p5/P1P4P/2B1p3/P3P2P/4R1K1 b - -|h8g7 g1f1 g7g2;8/p3p1r1/6p1/1k2Pp2/p1N3nP/2P1P1P1/3BK3/7Q w - -|h1d5 b5a6 d5c6;q2b4/5k2/8/2pP3p/8/p7/6RK/4Q3 w - -|e1e6 f7f8 g2g8;r1b5/pp1pbk1p/4nr1B/q1p1K3/P7/1PPP2Pp/Q3PP1P/R4B1R b - -|a5c3 d3d4 c3d4;2bq4/2knn3/3p2pr/pp3p1p/5P1P/NKPP4/P3P1B1/2R1NQB1 w - -|a3b5 c7b8 g1a7;1nb4r/rp1p1k2/2p2P2/PpP4P/4P3/N3PK2/6Q1/4N3 w - -|g2g7 f7e8 g7e7;2Q2bkr/7p/p2p4/2p1p3/2P5/P6P/RP1B4/1B1b1K1n w - -|c8e6 g8g7 d2h6;5bkr/2r5/np2p1K1/4R2p/PpP4P/1P4PN/1R6/8 b - -|c7g7 g6f6 h8h6;5b1k/1Np5/3ppp2/7q/b2PPP1p/P3B2P/8/RK6 b - -|h5d1 b1a2 d1c2;B1k5/Q3ppr1/1pp2q2/p2p1n2/P2P2p1/1P2P1P1/2P1KPN1/7R w - -|h1h8 g7g8 h8g8;6k1/pr6/8/P1PqP1p1/pn6/R3P3/4K3/1N2R3 b - -|d5g2 e2d1 g2c2;2rqkb1r/1b1pp1pn/ppp5/4P2p/PPP1P2P/6P1/5P2/RN1QKB1R w HAh -|d1h5 g7g6 h5g6;2q5/1k5r/p4pn1/6pp/Pb6/4KPP1/2P2PBP/4RR2 b - -|c8e6 e3d4 h7d7;2r2bnr/2q2k2/K2pp1pp/5p2/2P2P1P/P1NP3P/1P1R4/R1B5 b - -|c8a8 a6b5 c7c5;rn3b2/2p1pp2/2qp4/p2k2p1/P2P2P1/4P3/2PB3K/RN1Q1B2 w - -|d1f3 d5e6 f3f5;1n3r2/1b1p1pr1/5p2/pp2k2p/4P1PP/PPP2P2/3RQ3/4K2B w - -|e2h2 e5e6 h2d6;2Q5/6br/1p2q1p1/p1P4k/P2P3P/1P4p1/6B1/2R3KR b - -|e6e3 g1f1 e3f2;6rq/4p1b1/Q5pk/p1p5/3ppPpP/1KP3P1/R7/2B3N1 w - -|f4f5 e4e3 a6g6;1rr5/p1q1p1kp/3p4/pp3P1p/3K3P/P2P1PP1/2P3B1/2RQ2R1 b - -|c7c5 d4e4 c5e5;r4bnr/pqn5/4ppp1/N1P4p/PP2k3/R5PP/4PP2/2BQK2b w - -|d1d3 e4e5 c1f4;rnbqkb2/2ppp3/pp6/4Npnp/Pr6/3KP3/RPPPBPPR/1NB4Q w a -|e2h5 g5f7 h5f7;6rq/4p1b1/Q5pk/p1pp4/4pPpP/1KP3P1/7R/2B3N1 w - -|f4f5 e4e3 a6g6;r1b1kb2/pp2ppp1/2nq2p1/2p5/4p1nK/PP2P3/1BPP1PPP/R4BNR b a -|g6g5 h4g5 d6h6;r3nbnr/pN6/4ppp1/2P4p/PP2k3/R5PP/4PP2/2BQK2b w - -|d1d3 e4e5 c1f4;1r4n1/2q1k2r/3ppbp1/5p1p/P1P2P1P/K2PR2P/RP3B2/1N6 b - -|c7c5 b2b4 c5b4;8/r1pnp3/pp1pk1Pn/5q2/1PP4P/3p4/PB1P1P2/RNQ1KR2 b A -|f5e4 e1d1 e4e2;rq3bnr/p1n5/4ppp1/N1P4p/PP2k3/R5P1/4PP1P/2BQK2b w - -|d1d3 e4e5 c1f4;rn1q4/p1pp1r2/P3pP2/3kP3/5P2/N1PB3P/3P3R/B3QKN1 w - -|d3e4 d5c5 e1f2;3krbr1/1Q4pn/p2p3p/p4K1P/P2q4/3P4/1P1P3P/2BN1R2 b - -|g7g6 h5g6 e8e5;8/1kr4p/p3rp1p/P2p3P/1K1P2P1/4P3/P3P1R1/5B2 b - -|e6e3 a2a3 c7c4;3q3r/3n2b1/rpn2p2/4p3/1k2P2P/5Q1N/1B3P2/1b2KB1R w - -|f3c3 b4a4 c3a3;rn3b2/2pqpp2/3p4/p2k2p1/P2P2P1/4P1K1/2PB3r/RN1Q1B2 w - -|d1f3 d5e6 f3f5;8/k6p/p3rp1p/P2p3P/1K1P2P1/4P3/P3P3/2r2B1R b - -|e6e3 f1g2 c1c4;2bqk2r/2p1n2p/1p6/p2npp1p/P1Q5/P1PK1PP1/3BPR2/1N4NB b - -|d5b4 d3e3 b4c2;rnb3nr/pppp2k1/3q1pp1/2P1p2p/P1P5/1P5K/1R1BPPPP/1N2QBNR b - -|d6e6 g2g4 e6g4;r1q2bnr/pp1nppp1/2pp1k2/7p/2PP1B2/3BP2N/PP3PPP/RQ2K2R w HA -|f4g5 f6e6 d3f5;rnbq3r/pp1kb1pp/2pp3n/4pp2/1P5P/2N1KP2/P1PPP1P1/RQB2BNR b - -|d8b6 d2d4 b6d4;r1bqk3/pp1pb2p/4nr1n/2p1p1p1/P7/1PPPK1PN/1Q1BPP1P/R4B1R b a -|h6g4 e3e4 d7d5;r2q1bnr/pp1nppp1/2pp1k2/7p/2PP1B2/3BP2N/PP3PPP/RQ2KR2 w A -|f4g5 f6e6 d3f5;rnbqk2r/3p1p2/2n1pbpp/P1p5/2K1P2P/1B4P1/P1PP1P2/1NB2Q1R b ha -|c8a6 c4c5 f6e7;r1bqkbnr/1ppp1p2/p3p1pp/8/PP3P2/BN5P/R1PPP1P1/1N1QKB1R b Hh -|d8h4 g2g3 h4g3;8/1k5p/p3rp1p/P2p3P/1K1P2P1/4P3/P3P3/2r2BR1 b - -|e6e3 f1g2 c1c4;r1bqk1nr/1pppb2p/2n2p2/p3p1p1/2B5/P1N1P1P1/1PPP1P1P/RNBQK2R w HAha -|d1h5 e8f8 h5f7;rnbq3r/pp1kbppp/2pp3n/4p3/1P5P/B1N1KP2/P1PPP1P1/RQ3BNR b - -|d8b6 d2d4 b6d4;6Q1/k7/3p4/P6p/K3P3/6pr/B2P4/8 w - -|a2d5 g3g2 g8a8;7K/p7/P4k2/4p3/2prP3/3PRP2/8/5B2 b - -|f6g6 f1g2 d4d8;4k3/1P2p1r1/7b/4P1pp/4K3/5PpP/6B1/6NR w - -|e5e6 g5g4 b7b8q;4k3/6Q1/1p5p/4BppP/b1pPp3/P4pP1/3P4/5K2 w - -|e5f6 f3f2 g7e7;k5r1/p2p3p/8/6P1/2b5/2p3p1/2P5/2R1K3 b - -|g8f8 c1d1 f8f1;r1r5/n5p1/K1p3kp/P4p2/5P2/2R3PP/8/N7 b - -|c8b8 a1b3 a7c8;rnb3r1/3p2pB/ppp3qp/8/5kNP/P4P2/P1PP1KP1/R1BQ2R1 w - -|h7g6 a6a5 d2d3;2bk4/3p4/p1n3p1/p1p1p1pr/2P1P2P/P2P1P1K/1Pq5/RN5R b - -|c2f2 a1a2 h5h4;2bk3r/3p4/p1n3p1/p1p1p1p1/4P2P/P1PP1P1K/1Pq5/RN5R b - -|c2f2 a1a2 d7d6;2bk4/3p4/p1n3p1/p1p1p1pr/2P1P2P/P1NP1P1K/1P2q3/R6R b - -|e2f2 a1a2 h5h4;2kr1br1/p2bnpp1/2p4p/2p5/2P5/1Q4PP/PP1BP3/3RK1NR w H -|d2f4 h6h5 b3b8",
+  3: "2k4B/5p2/7b/2p3p1/p1P4P/3pP3/p7/1N2K2n b - -|a2b1q e1d2 b1c2 d2e1 c2c1;k6r/8/6p1/4P2p/p2Pp3/6P1/8/R1R2K2 w - -|a1a4 a8b7 a4b4 b7a8 c1a1;2k1r1Q1/8/1p6/1p3P1p/1p2P1n1/3R2p1/2P2r2/2K5 w - -|g8e8 c8b7 d3d7 b7a6 e8a8;4b3/r1p5/1p3k2/p7/P1PKPq1p/8/3Q2P1/5B2 b - -|f4d2 f1d3 c7c5 d4d5 d2d3;1Qb2k2/p1P3rp/7b/5P2/7P/3P1Kp1/P7/n5q1 w - -|b8c8 f8e7 c8e6 e7f8 c7c8q;8/2P2p2/1p3P2/6P1/k3p2r/2P5/K7/1N5r b - -|h4h2 a2a1 a4b3 c3c4 h2a2;r3kbn1/5ppr/1pp1p3/6P1/2p1QPP1/1pP5/4P3/R3KB2 w Aa -|e4c6 e8e7 c6c7 e7e8 a1a8;2b5/r1n2pr1/5kpp/Pp6/1P1P1PPP/4q3/PBR5/RN1K4 b - -|c8g4 c2e2 e3e2 d1c1 e2d1;4R3/8/2rp2k1/2p5/p1P1K3/6pQ/8/8 w - -|e8g8 g6f7 h3h7 f7e6 g8g6;1r1n2k1/3b4/qpp1pPp1/p5P1/PPPPQRP1/r7/2K5/1R6 w - -|e4g6 g8f8 g6g7 f8e8 g7g8;8/5k2/8/p1p5/P1P4P/1P2b1N1/1K6/5q2 b - -|f1c1 b2a2 c1c2 a2a3 e3c1;1n5Q/4P2p/p2pk3/P7/2Pp1p2/1r3P2/8/2K5 w - -|e7e8q e6f5 e8f7 f5g5 h8f6;r7/3kn1R1/1q3p2/pppP1p2/5P1p/PP1P1P2/R1P1QK1P/4B3 w - -|e2e7 d7c8 g7g8 b6d8 g8d8;rq6/3rp3/1pp1kp1p/p6N/2R1P1PR/3P1PP1/QPK5/5B2 w - -|c4c6 e6e5 a2c4 a5a4 f3f4;r2n2k1/3b4/qpp1pPp1/p5P1/P1PPQ1P1/1P5r/1RK2R2/8 w - -|e4g6 g8f8 g6g7 f8e8 g7g8;6k1/4r3/n2p4/p4p1p/P2P3P/1Pp2PP1/K7/5N2 b - -|a6b4 a2a3 e7e1 f1e3 e1a1;8/R1Q4p/2p1p1pP/P2p4/2k2K2/4P1R1/4P2P/7q b - -|h1e4 f4g5 e4f5 g5h4 f5h5;r3kr2/pb3ppp/1ppp1n2/2q1p2P/P1B1P1n1/3P2P1/1BP2P2/RN2K1NR b Ha -|c5f2 e1d1 g4e3 d1c1 f2e1;5bnr/1bppp1p1/6R1/3PP2p/pP5k/2PR1p2/P4P1P/K7 w - -|d3d4 h4h3 g6g3 h3h2 d4h4;Q7/2k5/1p6/1p3P2/1p2P1np/3R2p1/2P4r/1K6 w - -|a8d8 c7b7 d3d7 b7a6 d8a8;8/2R4p/2pQp1pP/P2p4/k4K2/4P1R1/4P2P/7q b - -|h1e4 f4g5 e4f5 g5h4 f5h5;r1b3n1/1p4Q1/1n2p2p/3k4/pP6/P5P1/5K2/1RN2R2 w - -|f1d1 d5c6 b4b5 c6c5 g7d4;1r6/5q2/1p1k3P/p2p4/P7/2PRP1b1/3QK3/6R1 b - -|f7h5 e2f1 h5f3 d2f2 f3f2;3Q4/8/5p1p/1p2pB1P/4P3/5R2/6K1/qk6 w - -|d8d1 b1b2 d1e2 b2c1 f3f1;1n3r2/8/7P/4p3/1p6/3k4/1K6/R1B1q1N1 b - -|e1c3 b2a2 c3c4 a2b1 c4c2;rnb2k2/1p6/p2R1Ppn/P6p/P3PNpB/1p6/3N4/R1K2B2 w - -|d6d8 f8f7 f1c4 c8e6 c4e6;r1b5/2np3B/p2k4/2p3Pp/2P4P/KQ1P2P1/4q3/8 w - -|b3b6 d6e7 b6f6 e7e8 h7g6;rn1qkbnr/1b1pp1p1/p1p2p2/7p/1p2P2N/3PB1PP/PPP1BP2/RN1QK2R w HAha -|e2h5 h8h5 d1h5 g7g6 h5g6;7b/3k1r2/1p1q1p2/p4P1p/7p/1PP1K2P/6N1/B5R1 b - -|f7e7 e3f2 d6g3 f2f1 g3f3;rn2k1n1/p1pp2pQ/b7/1pP1N2p/5p1q/N7/P2PPPPP/R3KB1R w HAa -|h7g8 e8e7 g8f7 e7d8 f7f8;1rb5/1p1pq2p/p4p2/P1p2k1P/R1P5/NP1P4/3K4/Q5r1 b - -|g1g2 d2c3 e7e5 d3d4 e5d4;r7/2Rp4/k5p1/5pq1/7p/4P2P/N2Q2P1/5KR1 w - -|d2d6 a6b5 d6c5 b5a6 a2b4;1n4r1/r5pp/2p2pn1/p4b1k/P2p1P2/P2P3P/4NKP1/R7 w - -|e2g3 h5h6 g3f5 h6h5 g2g4;2bk3K/1p1p4/8/1PP5/rp2p2p/4q2P/4P1P1/5BNR b - -|e3h6 h8g8 d7d6 g1f3 c8e6;1nb5/1r6/p2Pp1pk/2P4p/p3PPpP/3PR3/3KBQ2/br6 b - -|b7b2 d2c3 b1c1 c3d4 b2b3;5bn1/r5pr/P2p1p1k/R4P2/1p2P2P/8/2P3R1/1K2Q1N1 w - -|g2g6 h6h5 e1e2 h5h4 e2g4;r7/3p4/k5p1/5pq1/2R4p/4P2P/N2Q2P1/5KR1 w - -|d2d6 a6b7 c4c7 b7b8 d6b6;1nbr4/2p2qk1/5n1p/Pp1pp3/7P/2K1P3/1RPBPPBR/3Q4 b - -|d5d4 c3b4 f7c4 b4a3 c4a4;5r1r/1p1b1p1p/pPp1p1pn/P7/2PkBPP1/3P1K1P/4Q3/7R w - -|e2f2 d4c3 h1b1 c6c5 f2b2;Bnb3nQ/3ppq2/1P2k3/p4p1P/P1P5/N3pN1P/RP2P2b/4K3 w - -|f3g5 e6d6 h8d4 f7d5 a3b5;1n1rq1k1/6br/2pppp2/P7/2PP2K1/1PQ3P1/5PR1/2R1BN2 b - -|e8h5 g4f4 g7h6 f4e4 h5f5;8/q7/4k1p1/1P6/P2Bb1PP/4p3/4K3/8 b - -|a7d4 e2e1 d4d2 e1f1 d2d1;8/p1p1n3/1p5P/1P4p1/1P4P1/1P2k2P/1R1q4/7K b - -|d2b2 h1g1 e3f3 g1h1 b2g2;1rb1qb1r/pp2p1pp/2p1np1n/5k1P/PP6/2PR2PN/2P1P3/RN1QKB2 w A -|e2e4 f5e4 d3e3 e4f5 f1d3;rnbqkbnr/p1p5/3pp3/1p3p1p/1P6/P1PPp2P/R3P1PR/1N1QKBN1 b ha -|d8h4 g2g3 h4g3 h2f2 g3f2;r1b5/pp1pbk1p/1q4r1/2pP1K2/P1P5/1P4Pp/Q3PP1P/R4B1R b - -|b6f6 f5e4 f6d4 e4f5 g6g5;r3qr2/pp3p1p/n2Q1Pkp/3p4/1P5P/3PP3/P2NP1P1/R2K1B1R w - -|h4h5 g6f5 g2g4 f5g4 d6f4;1nbq1bnr/rpppp1p1/5pk1/p2Q4/2PP3p/4P2N/PP3PPP/R1BNKB1R w HA -|h3f4 g6h7 d5f5 g7g6 f5g6;3R4/3P4/6rp/p7/5pk1/1N2b3/1P6/7K b - -|g4h3 d8g8 g6g8 b3c5 g8g1;5bn1/4kr2/2Q2p1p/2p1p3/p1p3pP/R1P3K1/3P4/1NB5 w - -|a3a4 e5e4 a4a7 e7d8 c6a8;r3r1k1/n5p1/K1p3Rp/P4p2/5P2/6PP/8/N7 b - -|e8b8 g6g7 g8g7 a1b3 a7c8;r6k/8/3p4/p1p3P1/2P4p/6P1/2QK1R2/5b2 w - -|f2f7 f1d3 c2d3 h4h3 d3h7;2r5/4b1r1/3p1pkp/4p1p1/P1p1P1P1/1pPb1P1P/1P6/K3B1Q1 b - -|c8a8 g1c5 d6c5 e1f2 a8a4;6k1/1bp3P1/r1pP2Qp/p5p1/2P5/7P/4K1P1/7R w - -|h1f1 a6a8 g6f7 g8h7 g7g8q;3b1r2/6r1/3p1pkp/4p3/P1p1P1PB/1pPb1P2/1P4Q1/K7 b - -|g7a7 g2c2 d3c2 f3f4 a7a4;1r4n1/2q2k1r/3ppbp1/5p1p/P1P2P1P/K2P3P/RP2RB2/1N6 b - -|c7b7 f2b6 b7b6 b1c3 b6b4;4q2b/1r5r/1p1k1p2/p4P1p/3K3p/1PPR3P/6N1/BR6 b - -|d6c6 a1b2 b6b5 b1c1 b7d7;5b2/r1ppnk2/Pp4pr/p6p/P1P1K2P/3P2q1/2Q1P3/RN3B2 b - -|g6g5 c2c1 g3g4 c1f4 g4f4;4r1nr/3q1k2/3ppbp1/K4p1p/P1P2P1P/3P3P/1P4R1/RNB5 b - -|d7b7 c1e3 f6d8 e3b6 b7b6;1rq3n1/4k2r/3ppbp1/5p1p/P1P2P1P/K2P2RP/RP3B2/1N6 b - -|c8b7 f2b6 b7b6 b1c3 b6b4",
+};
+const PZ = Object.fromEntries(Object.entries(PZ_DATA).map(([n, list]) => [n, list.split(';').map(x => { const [fen, line] = x.split('|'); return {fen, line: line.split(' ')}; })]));
+const PUZ_KEY = 'chess-puzzles-v1';
+// which set you're on, how far through each, and every puzzle solved ('clean' with no hints or mistakes, or 'helped')
+const puz = Object.assign({lvl: 1, at: {1: 0, 2: 0, 3: 0}, done: {}}, load(PUZ_KEY, {}));
+const savePuz = () => keep(PUZ_KEY, puz);
+const puzSolved = () => Object.keys(puz.done).length;
+function setPuzzleLook(on) {
+  $('#game').classList.toggle('puz', on);
+  $('#pinfo').classList.toggle('hidden', !on); $('#pacts').classList.toggle('hidden', !on);
+}
+function startPuzzle(lvl, idx) {
+  const z = PZ[lvl][idx]; if (!z) return;
+  if (G) G.token++;
+  const pos = C.fromFEN(z.fen + ' 0 1', 'classic'); pos.fast = true;
+  G = {puzzle: {lvl, idx, n: +lvl, line: z.line, fen: z.fen, side: pos.side}, variant: 'classic', opp: 'puzzle', pos, sel: -1, legal: [], view: pos.side, ended: null, hint: null, sans: [], moves: [], caps: [[], []], token: 0,
+    mistakes: 0, helped: false, busy: false, status: {kind: '', title: 'Find the best move', sub: ''}};
+  puz.lvl = +lvl; savePuz();
+  $('#home').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#ov').classList.add('hidden');
+  setPuzzleLook(true);
+  $('#vName').textContent = `Mate in ${lvl}`; $('.vchip span').style.setProperty('--vc', PUZ_CARD.col);
+  buildBoard();
+  afterMove(true);
+}
+function renderPinfo() {
+  const P = G.puzzle, st = G.status, side = P.side ? 'Black' : 'White';
+  const el = $('#pinfo');
+  el.className = 'pinfo' + (st.kind ? ' ' + st.kind : '');
+  el.innerHTML = `<span class="av">${pieceSVG(C.K | P.side)}</span><span class="tx"><b>${esc(st.title)}</b><small>${esc(st.sub || `${side} to move · mate in ${P.n}`)}</small></span><span class="num">#${P.idx + 1}</span>`;
+  $('#pHint').disabled = !!G.ended || G.busy;
+  $('#pShow').disabled = !!G.ended || G.busy;
+  $('#pNext').classList.toggle('go', !!G.ended);
+  $('#pNext').disabled = P.idx >= PZ[P.lvl].length - 1 && !G.ended;
+}
+function say(kind, title, sub) { G.status = {kind, title, sub}; renderPinfo(); }
+// how many of your moves you've made so far (you always move first)
+const myMoves = () => Math.ceil(G.moves.length / 2);
+const onLine = () => G.moves.every((u, i) => u === G.puzzle.line[i]);
+function solverPos() { const q = C.fromFEN(C.toFEN(G.pos), 'classic'); q.fast = true; return q; }
+// the next good move for you: the main line if you're on it, otherwise ask the solver
+function goodMove() {
+  const P = G.puzzle, left = P.n - myMoves();
+  if (onLine() && P.line[G.moves.length]) return G.legal.find(m => uci(m) === P.line[G.moves.length]);
+  const ms = C.mateMoves(solverPos(), Math.max(1, left)); const m = ms[0];
+  return m && G.legal.find(x => x.from === m.from && x.to === m.to && x.promo === m.promo);
+}
+async function puzzleAfter(first) {
+  const P = G.puzzle, g = G;
+  G.legal = C.legal(G.pos);
+  refresh();
+  if (first) { say('', 'Find the best move'); return; }
+  const r = C.result(G.pos, G.legal);
+  if (G.pos.side !== P.side) {
+    // you just moved: was it right?
+    if (r.over && r.reason === 'mate') return puzzleSolved();
+    const left = P.n - myMoves() + 1;   // moves you had, including this one
+    let right = false;
+    if (G.moves.length === 1) right = G.moves[0] === P.line[0];
+    else if (onLine()) right = true;
+    else if (left > 1) right = C.forced(solverPos(), left);
+    if (!right) return puzzleWrong();
+    say('ok', G.helped && G.auto ? 'Like this…' : 'Good move!', 'Keep going');
+    // the defender's reply: the main line, or the most stubborn move
+    G.busy = true; renderPinfo();
+    await sleep(520); if (G !== g) return;
+    let reply = null;
+    if (onLine() && P.line[G.moves.length]) reply = G.legal.find(m => uci(m) === P.line[G.moves.length]);
+    if (!reply) {
+      let best = -1;
+      for (const d of G.legal) { const q = solverPos(); C.make(q, d); const n = C.mateDepth(q, left - 1); if (n > best) { best = n; reply = d; } }
+    }
+    G.busy = false;
+    playMove(reply);
+  } else {
+    say(G.status.kind === 'bad' ? '' : 'ok', G.auto ? 'Like this…' : 'Your move', `${P.n - myMoves()} more to mate`);
+    if (G.auto) { await sleep(500); if (G === g) { const m = goodMove(); if (m) playMove(m); } }
+  }
+}
+async function puzzleWrong() {
+  const g = G, last = G.moves[G.moves.length - 1];
+  G.mistakes++; G.busy = true;
+  Sound.bad(); vibrate(40);
+  say('bad', 'Not that one', 'That doesn\'t lead to mate. Try again');
+  await sleep(650); if (G !== g) return;
+  // put it back
+  const moves = G.moves.slice(0, -1), m = G.lastMove;
+  if (m && m.flag !== 'c') await animateMove({from: m.to, to: m.from, flag: '', piece: m.piece, cap: 0});
+  G.pos = C.fromFEN(G.puzzle.fen + ' 0 1', 'classic'); G.pos.fast = true;
+  G.sans = []; G.moves = []; G.caps = [[], []]; G.lastMove = null;
+  for (const u of moves) { const mv = C.legal(G.pos).find(x => uci(x) === u); G.sans.push(C.san(G.pos, mv)); G.moves.push(u); trackCap(mv); C.make(G.pos, mv); G.lastMove = mv; }
+  placeAll(true);
+  G.busy = false;
+  G.legal = C.legal(G.pos);
+  refresh();
+  say('bad', 'Not that one', 'That doesn\'t lead to mate. Try again');
+  void last;
+}
+function puzzleSolved() {
+  const P = G.puzzle, key = P.lvl + '-' + P.idx, clean = !G.mistakes && !G.helped;
+  G.ended = {winner: P.side, reason: 'mate'}; G.auto = false;
+  if (clean || !puz.done[key]) puz.done[key] = clean ? 'clean' : 'helped';
+  puz.at[P.lvl] = Math.max(puz.at[P.lvl] || 0, Math.min(P.idx + 1, PZ[P.lvl].length - 1));
+  savePuz();
+  refresh();
+  if (G.helped) say('done', 'Checkmate!', 'Now try the next one on your own');
+  else say('done', clean ? 'Checkmate! Solved' : 'Checkmate! Got there', clean ? 'First time, no hints' : `With ${G.mistakes} wrong move${G.mistakes > 1 ? 's' : ''} on the way`);
+  if (!G.helped) { Sound.win(); if (clean) puzConfetti(); } else Sound.draw();
+}
+function puzConfetti() {
+  if (reduced()) return;
+  const r = boardEl.getBoundingClientRect(), cols = ['#e0832b', '#ffd23f', '#59d38a', '#60a5fa', '#ff5c93'];
+  for (let i = 0; i < 40; i++) {
+    const d = document.createElement('i'), x = r.left + r.width / 2, y = r.top + r.height / 2, a = Math.random() * Math.PI * 2, dist = 80 + Math.random() * r.width * .5;
+    d.style.cssText = `position:fixed;z-index:25;left:${x}px;top:${y}px;width:9px;height:12px;border-radius:3px;background:${cols[i % cols.length]};pointer-events:none;transition:transform .9s cubic-bezier(.2,.7,.3,1),opacity .9s`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => requestAnimationFrame(() => { d.style.transform = `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist + 60}px) rotate(${Math.random() * 720}deg)`; d.style.opacity = '0'; }));
+    setTimeout(() => d.remove(), 950);
+  }
+}
+$('#pHint').onclick = () => {
+  if (!G || !G.puzzle || G.ended || G.busy || G.pos.side !== G.puzzle.side) return;
+  Sound.tap(); G.helped = true;
+  const m = goodMove(); if (!m) return;
+  // first tap: which piece; second tap: where it goes
+  const second = G.hint && G.hint.from === m.from && G.hint.to == null;
+  G.hint = second ? {from: m.from, to: m.to} : {from: m.from};
+  G.sel = -1; refresh();
+  say('', second ? 'Move it here' : 'Try this piece', second ? 'The green squares show the move' : 'Tap Hint again to see where it goes');
+};
+$('#pRetry').onclick = () => { if (!G || !G.puzzle) return; Sound.tap(); startPuzzle(G.puzzle.lvl, G.puzzle.idx); };
+$('#pShow').onclick = async () => {
+  if (!G || !G.puzzle || G.ended || G.busy) return;
+  Sound.tap(); G.helped = true; G.auto = true; G.hint = null; G.sel = -1;
+  say('', 'Like this…', 'Watch the solution');
+  if (G.pos.side === G.puzzle.side) { const m = goodMove(); if (m) playMove(m); }
+};
+$('#pNext').onclick = () => {
+  if (!G || !G.puzzle) return;
+  Sound.tap();
+  const P = G.puzzle;
+  if (P.idx < PZ[P.lvl].length - 1) return startPuzzle(P.lvl, P.idx + 1);
+  // the end of this set
+  $('#card').innerHTML = `<div class="big">${pieceSVG(C.Q)}</div><h2>All done!</h2><p class="sub">That's every mate-in-${P.lvl} puzzle.${P.lvl < 3 ? ` Try mate in ${P.lvl + 1} next.` : ''}</p>
+    <div class="btns">${P.lvl < 3 ? `<button class="primary" id="nextSet">Mate in ${P.lvl + 1}</button>` : ''}<button class="secondary" id="setHome">Menu</button></div>`;
+  $('#ov').classList.remove('hidden');
+  if ($('#nextSet')) $('#nextSet').onclick = () => { Sound.tap(); $('#ov').classList.add('hidden'); startPuzzle(P.lvl + 1, Math.min(puz.at[P.lvl + 1] || 0, PZ[P.lvl + 1].length - 1)); };
+  $('#setHome').onclick = () => { Sound.tap(); goHome(); };
+};
+
+/* ======================================================================
    RECORDS AND RULES
    ====================================================================== */
 function renderRecords() {
   const all = Object.values(stats.cpu).reduce((a, s) => ({w: a.w + s.w, d: a.d + s.d, l: a.l + s.l}), {w: 0, d: 0, l: 0});
-  $('#recBody').innerHTML = `<div class="sect">Against the computer</div><div class="tiles"><div><b>${all.w}</b><small>Won</small></div><div><b>${all.d}</b><small>Drawn</small></div><div><b>${all.l}</b><small>Lost</small></div></div>
+  const pz = [1, 2, 3].map(n => { const ks = Object.keys(puz.done).filter(k => k.startsWith(n + '-')); return `<div class="rrow"><span>Mate in ${n}</span><b class="w">${ks.filter(k => puz.done[k] === 'clean').length} first time</b><b>${ks.length} / ${PZ[n].length} solved</b></div>`; }).join('');
+  $('#recBody').innerHTML = `<div class="sect">Puzzles</div>${pz}<div class="sect">Against the computer</div><div class="tiles"><div><b>${all.w}</b><small>Won</small></div><div><b>${all.d}</b><small>Drawn</small></div><div><b>${all.l}</b><small>Lost</small></div></div>
     <div class="sect">By level</div>${LEVELS.map(l => { const s = stats.cpu[l.id] || {w: 0, d: 0, l: 0}; return `<div class="rrow"><span>${l.name}</span><b class="w">${s.w} won</b><b>${s.d} drawn</b><b class="l">${s.l} lost</b></div>`; }).join('')}
     <div class="sect">Games played</div><div class="rrow"><span>With a friend</span><b>${stats.friend}</b></div>
     ${VARIANTS.map(v => `<div class="rrow"><span>${v.name}</span><b>${stats.byVariant[v.id] || 0}</b></div>`).join('')}`;
