@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Snake</title>
+<meta name="theme-color" content="#eef6ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121813" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="games.js" data-game="snake" data-show-when="#home:not(.hidden)" data-hide-when=".panel.show, .over:not(.hidden), #game:not(.hidden)" data-sounds="sfx" data-top="16" data-left="16" data-pill-top="64"></script>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snake">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ======================================================================
+   COLOURS: light or dark, following the device. Green for the game;
+   every mode has its own colour, and the board and snake follow the
+   look you pick in Style.
+   ====================================================================== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--pop:cubic-bezier(.3,1.6,.5,1);
+  --bg:#eef6ea;--panel:#ffffff;--ink:#1c2a1e;--muted:#66796a;--line:#dde9d8;--soft:#e6f0e1;
+  --accent:#22a55a;--hi:#3fcf78;--edge:#157a3f;--onaccent:#ffffff;--shade:rgba(20,70,30,.12);--ok:#16a34a;--bad:#e5484d;--gold:#d99a00;
+  --rz-btn-bg:var(--panel);--rz-btn-fg:var(--accent);--rz-btn-border:1px solid var(--line);--rz-btn-radius:12px;--rz-btn-shadow:0 2px 8px var(--shade);--rz-btn-size:42px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#121813;--panel:#1c241d;--ink:#e9f3ea;--muted:#9fb3a2;--line:#2f3b31;--soft:#253027;
+  --accent:#3ddc84;--hi:#6ae9a2;--edge:#1c8a4d;--onaccent:#0b2414;--shade:rgba(0,0,0,.45);--ok:#2fd06b;--bad:#ff5a5f;--gold:#ffc83d}}
+*{box-sizing:border-box}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;height:100%;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--ink);
+  font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 14px);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.iconbtn{width:42px;height:42px;border-radius:12px;display:inline-grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px var(--shade);color:var(--accent)}
+.iconbtn:active{transform:scale(.94)}
+.primary{background:linear-gradient(180deg,var(--hi),var(--accent));color:var(--onaccent);box-shadow:0 4px 0 var(--edge),0 8px 18px var(--shade);border-radius:16px;font-weight:900}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.secondary{background:var(--soft);border-radius:16px;font-weight:900}
+
+/* ================= HOME ================= */
+.home{max-width:480px;margin:0 auto;height:100%;min-height:600px;display:flex;flex-direction:column;padding-top:48px}
+.homeset{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;display:flex;gap:8px}
+.hero{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 0}
+.hero canvas{width:92px;height:54px;flex:none}
+.hero h1{margin:0;font-size:clamp(1.7rem,4.4vh,2.1rem);font-weight:900;letter-spacing:-.01em}
+.hl{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.modes{position:relative;flex:1 1 0;min-height:150px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 20% 10px;margin:0 -16px;scrollbar-width:none;overscroll-behavior-x:contain;align-items:stretch}
+.modes::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){.modes{cursor:grab}.modes.dragging{cursor:grabbing;scroll-snap-type:none}}
+.mode{container-type:size;flex:0 0 100%;scroll-snap-align:center;max-height:350px;align-self:center;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,10px);padding:0 10px;
+  background:var(--panel);border-radius:26px;box-shadow:0 6px 20px var(--shade);transition:transform .3s var(--ease),opacity .3s;position:relative}
+.mode.active{outline:2.5px solid var(--mc);outline-offset:-2.5px}
+.mode:not(.active){transform:scale(.84);opacity:.45}
+.mode h2{margin:0;font-size:clamp(1.15rem,3vh,1.45rem);font-weight:900;text-align:center}
+.mode p{margin:-2px 4px 0;color:var(--muted);font-weight:800;font-size:.84rem;text-align:center;line-height:1.3;text-wrap:balance}
+.mode canvas{width:min(clamp(100px,min(46vw,24vh),180px),calc(100cqh - 110px));aspect-ratio:1;height:auto;flex:none;border-radius:18px;box-shadow:0 6px 14px var(--shade)}
+.mode .pb{position:absolute;top:-13px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:5px;padding:4px 12px 4px 9px;border-radius:99px;background:var(--mc);color:#fff;font-weight:900;font-size:.85rem;white-space:nowrap;box-shadow:0 0 0 3px var(--bg)}
+.mode .pb svg{width:15px;height:15px}
+.modenav{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 0}
+.modearrow{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--muted)}
+.modearrow .ic{width:18px;height:18px}
+.modearrow.l svg{transform:scaleX(-1)}
+.modearrow:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .25s var(--ease),background .25s}
+.dots i.on{width:22px;background:var(--accent)}
+.lbl{margin:10px 4px 6px;font-size:.74rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.row2{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:3px;padding:4px;background:var(--panel);border-radius:15px;box-shadow:0 2px 8px var(--shade)}
+.seg button{flex:1;min-width:0;padding:9px 2px;border-radius:11px;color:var(--muted);font-weight:900;font-size:.9rem;display:flex;align-items:center;justify-content:center;gap:5px;transition:background .2s,color .2s;white-space:nowrap}
+.seg button.on{background:var(--accent);color:var(--onaccent)}
+.bottom{flex:none;display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px}
+.stylebtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 14px;border-radius:16px;background:var(--panel);box-shadow:0 2px 8px var(--shade);font-weight:900;font-size:.82rem;color:var(--muted);position:relative}
+.stylebtn canvas{width:54px;height:30px}
+.stylebtn .new{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--bad);color:#fff;font-size:.72rem;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg)}
+.play{padding:15px;font-size:1.2rem;display:flex;flex-direction:column;align-items:center;gap:1px;width:100%}
+.play small{font-size:.78rem;font-weight:800;opacity:.9}
+@media (max-height:720px){.modes{padding-top:16px}.lbl{margin:7px 4px 5px}.seg button{padding:7px 2px}.play{padding:12px}.bottom{margin-top:9px}}
+
+/* ================= THE GAME ================= */
+.game{max-width:620px;margin:0 auto;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.gtop{flex:none;width:100%;display:flex;align-items:center;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;height:42px;padding:0 13px 0 9px;border-radius:12px;background:var(--panel);box-shadow:0 2px 8px var(--shade);font-weight:900;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.chip canvas,.chip svg{width:24px;height:24px}
+.chip.best{color:var(--muted);font-size:1rem}
+.chip.bump{animation:bump .3s var(--pop)}
+@keyframes bump{50%{transform:scale(1.15)}}
+.gtop .mname{flex:1;min-width:0;display:flex;justify-content:flex-end}
+.gtop .mname span{padding:7px 13px;border-radius:99px;background:var(--mc,var(--accent));color:#fff;font-weight:900;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{flex:1 1 0;min-height:0;width:100%;display:grid;place-items:center;position:relative}
+@media (hover:none),(pointer:coarse){.stage{align-items:end}}   /* on a phone the board sits just above the arrows */
+#cv{display:block;border-radius:18px;box-shadow:0 10px 30px var(--shade);touch-action:none}
+.startnote{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 18px;border-radius:18px;background:rgba(20,30,22,.72);color:#fff;font-weight:900;text-align:center;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fade .3s}
+.startnote .keys{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:30px 30px;gap:4px}
+.startnote .keys i{display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.2);font-style:normal;font-size:.85rem}
+.startnote .keys i:first-child{grid-column:2}
+@keyframes fade{from{opacity:0}}
+.banner{position:absolute;left:50%;top:16%;translate:-50% 0;padding:8px 18px;border-radius:99px;background:var(--mc,var(--accent));color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;pointer-events:none;animation:ban 1.4s var(--pop) forwards}
+@keyframes ban{0%{transform:scale(.5);opacity:0}15%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+
+/* the arrow pad: Up on top, Left and Right raised either side of Down. Slide your finger between them. */
+.dpad{flex:none;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:68px 68px;gap:12px;width:min(100%,330px);margin-top:4px;touch-action:none}
+.dpad button{position:relative;border-radius:24px;display:grid;place-items:center;color:var(--mc,var(--accent));
+  background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--mc,var(--accent))));
+  box-shadow:0 5px 0 color-mix(in srgb,var(--mc,var(--accent)) 35%,var(--line)),0 8px 18px var(--shade),inset 0 0 0 2px color-mix(in srgb,var(--mc,var(--accent)) 22%,transparent);transition:transform .06s,box-shadow .06s,background .06s}
+.dpad button svg{width:34px;height:34px;fill:currentColor}
+.dpad button.down{transform:translateY(4px);background:var(--mc,var(--accent));color:#fff;box-shadow:0 1px 0 color-mix(in srgb,var(--mc,var(--accent)) 60%,#000),0 0 22px color-mix(in srgb,var(--mc,var(--accent)) 55%,transparent)}
+.dpad [data-d="left"],.dpad [data-d="right"]{top:-40px}
+@media (hover:hover) and (pointer:fine){.dpad.auto{display:none}}
+
+/* ================= CARDS AND PANELS ================= */
+.over{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(10,20,12,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .2s}
+.card{width:min(370px,100%);max-height:calc(100% - 8px);overflow-y:auto;background:var(--panel);color:var(--ink);border-radius:26px;padding:22px 18px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;animation:rise .35s var(--pop)}
+@keyframes rise{from{transform:translateY(20px) scale(.95);opacity:0}}
+.card h2{margin:0 0 4px;font-size:1.55rem;font-weight:900}
+.card .sub{color:var(--muted);font-weight:800;margin:0}
+.card .big{display:flex;align-items:center;justify-content:center;gap:8px;font-size:3rem;font-weight:900;line-height:1;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.card .big canvas{width:46px;height:46px}
+.newrec{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 14px;border-radius:99px;background:#ffd23f;color:#3a2c00;font-weight:900}
+.unl{margin-top:12px;padding:10px;border-radius:16px;background:var(--soft);text-align:left}
+.unl b{display:block;font-weight:900;font-size:.85rem;color:var(--accent);margin-bottom:6px}
+.unl div{display:flex;flex-wrap:wrap;gap:6px}
+.unl span{display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border-radius:12px;background:var(--panel);font-weight:800;font-size:.88rem}
+.unl canvas{width:28px;height:28px}
+.card .btns{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.card .btns button{padding:14px;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.card .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s var(--ease);visibility:hidden}
+.panel.show{transform:none;visibility:visible}
+.phead{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 8px;max-width:640px;width:100%;margin:0 auto}
+.phead h2{margin:0;font-size:1.35rem;font-weight:900;flex:1}
+.pbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 16px calc(env(safe-area-inset-bottom,0px) + 24px);max-width:640px;width:100%;margin:0 auto}
+.preview{display:block;width:100%;height:170px;border-radius:20px;box-shadow:0 4px 14px var(--shade)}
+.tabs{display:flex;gap:3px;padding:4px;margin:12px 0;background:var(--panel);border-radius:15px;box-shadow:0 2px 8px var(--shade);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1;padding:9px 10px;border-radius:11px;font-weight:900;font-size:.88rem;color:var(--muted);white-space:nowrap}
+.tabs button.on{background:var(--accent);color:var(--onaccent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 9px;border-radius:18px;background:var(--panel);box-shadow:0 2px 8px var(--shade);font-weight:900;font-size:.86rem;text-align:center}
+.opt canvas{width:70px;height:70px}
+.opt.on{outline:3px solid var(--accent);outline-offset:-3px}
+.opt.locked canvas{filter:grayscale(1) opacity(.45)}
+.opt small{display:block;color:var(--muted);font-weight:800;font-size:.72rem;line-height:1.25}
+.opt .lk{position:absolute;top:8px;right:8px;width:18px;height:18px;color:var(--muted)}
+.opt .meter{width:80%;height:5px;border-radius:3px;background:var(--soft);overflow:hidden}
+.opt .meter i{display:block;height:100%;background:var(--accent)}
+.opt .newdot{position:absolute;top:8px;left:8px;width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.sect{margin:16px 4px 8px;font-size:.74rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles div{background:var(--panel);border-radius:16px;padding:12px 6px;text-align:center;box-shadow:0 2px 8px var(--shade)}
+.tiles b{display:block;font-size:1.4rem;font-weight:900}
+.tiles small{color:var(--muted);font-weight:800;font-size:.78rem}
+.rrow{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:11px 14px;margin-bottom:8px;box-shadow:0 2px 8px var(--shade);font-weight:800}
+.rrow i{width:12px;height:12px;border-radius:4px;flex:none}
+.rrow span{flex:1}
+.rrow b{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<!-- ================= HOME ================= -->
+<div class="home" id="home">
+  <div class="homeset">
+    <button class="iconbtn" id="recBtn" aria-label="Records"><svg class="ic" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7"/></svg></button>
+  </div>
+  <div class="hero" role="img" aria-label="Snake"><canvas id="heroCv" width="184" height="108"></canvas><h1>Snake</h1></div>
+  <div class="hl">
+    <div class="modes" id="modes" aria-label="Modes"></div>
+    <div class="modenav">
+      <button class="modearrow l" id="modePrev" aria-label="Previous mode"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="dots" id="modeDots"></div>
+      <button class="modearrow" id="modeNext" aria-label="Next mode"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="row2">
+    <div><div class="lbl">Speed</div><div class="seg" id="speedSeg"></div></div>
+    <div><div class="lbl">Board</div><div class="seg" id="sizeSeg"></div></div>
+  </div>
+  <div class="bottom">
+    <button class="stylebtn" id="styleBtn" aria-label="Style: your snake's look"><canvas id="styleCv" width="108" height="60"></canvas>Style<span class="new hidden" id="newCount"></span></button>
+    <button class="primary play" id="playBtn">Play<small id="playSub"></small></button>
+  </div>
+</div>
+
+<!-- ================= THE GAME ================= -->
+<div class="game hidden" id="game">
+  <div class="gtop">
+    <button class="iconbtn" id="pauseBtn" aria-label="Pause"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+    <div class="chip" id="scoreChip"><canvas id="fruitIc" width="48" height="48"></canvas><span id="scoreN">0</span></div>
+    <div class="chip best"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7"/></svg><span id="bestN">0</span></div>
+    <div class="mname"><span id="mName">Classic</span></div>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+  <div class="dpad auto" id="dpad">
+    <span></span><button data-d="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 5.5c.5 0 1 .2 1.4.6l6 6.4c.9 1 .2 2.5-1.1 2.5H5.7c-1.3 0-2-1.5-1.1-2.5l6-6.4c.4-.4.9-.6 1.4-.6z"/></svg></button><span></span>
+    <button data-d="left" aria-label="Left"><svg viewBox="0 0 24 24" style="transform:rotate(-90deg)"><path d="M12 5.5c.5 0 1 .2 1.4.6l6 6.4c.9 1 .2 2.5-1.1 2.5H5.7c-1.3 0-2-1.5-1.1-2.5l6-6.4c.4-.4.9-.6 1.4-.6z"/></svg></button>
+    <button data-d="down" aria-label="Down"><svg viewBox="0 0 24 24" style="transform:rotate(180deg)"><path d="M12 5.5c.5 0 1 .2 1.4.6l6 6.4c.9 1 .2 2.5-1.1 2.5H5.7c-1.3 0-2-1.5-1.1-2.5l6-6.4c.4-.4.9-.6 1.4-.6z"/></svg></button>
+    <button data-d="right" aria-label="Right"><svg viewBox="0 0 24 24" style="transform:rotate(90deg)"><path d="M12 5.5c.5 0 1 .2 1.4.6l6 6.4c.9 1 .2 2.5-1.1 2.5H5.7c-1.3 0-2-1.5-1.1-2.5l6-6.4c.4-.4.9-.6 1.4-.6z"/></svg></button>
+  </div>
+</div>
+
+<div class="over hidden" id="ov"><div class="card" id="card"></div></div>
+<div class="panel" id="stylePanel"><div class="phead"><button class="iconbtn" data-close aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Style</h2></div>
+  <div class="pbody"><canvas class="preview" id="previewCv"></canvas><div class="tabs" id="tabs"></div><div class="grid" id="grid"></div></div></div>
+<div class="panel" id="recPanel"><div class="phead"><button class="iconbtn" data-close aria-label="Back"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Records</h2></div><div class="pbody" id="recBody"></div></div>
+
+<script>
+/* ======================================================================
+   SNAKE: eat the fruit, grow longer, don't crash.
+   Eight modes, three speeds, three board sizes, and a wardrobe of looks
+   (skins, faces, hats, fruit and boards) that unlock as you play.
+   ====================================================================== */
+const RZ = window.RizzoGames || null;
+const $ = s => document.querySelector(s);
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const reduced = () => document.documentElement.classList.contains('rz-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+const MODES = [
+  {id: 'classic', name: 'Classic', col: '#22a55a', blurb: 'Eat, grow, and don\'t hit the walls or yourself'},
+  {id: 'wrap', name: 'No Walls', col: '#0ea5e9', blurb: 'Go off one side and come back on the other'},
+  {id: 'rocks', name: 'Rockfall', col: '#8a7a6a', blurb: 'Every bite drops a rock somewhere on the board'},
+  {id: 'portal', name: 'Portals', col: '#8b5cf6', blurb: 'Slip into a portal and pop out of its twin'},
+  {id: 'feast', name: 'Feast', col: '#f97316', blurb: 'Five fruit on the board at once'},
+  {id: 'turbo', name: 'Turbo', col: '#ef4444', blurb: 'A little faster with every bite'},
+  {id: 'flip', name: 'Flip', col: '#ec4899', blurb: 'Every bite turns you round: your tail becomes your head'},
+  {id: 'zen', name: 'Zen', col: '#14b8a6', blurb: 'No walls and no crashing. Just relax and grow'},
+];
+const MBY = Object.fromEntries(MODES.map(m => [m.id, m]));
+const SPEEDS = [{id: 'slow', name: 'Slow', ms: 150}, {id: 'normal', name: 'Normal', ms: 108}, {id: 'fast', name: 'Fast', ms: 74}];
+const SIZES = [{id: 's', name: 'Small', n: 11}, {id: 'm', name: 'Medium', n: 15}, {id: 'l', name: 'Large', n: 19}];
+
+/* ---------- the looks, and how to unlock them ---------- */
+const SKINS = [
+  {id: 'leaf', name: 'Leaf', cols: ['#45d877', '#1f9a50'], kind: 'grad'},
+  {id: 'ocean', name: 'Ocean', cols: ['#45b7f5', '#2477d6'], kind: 'stripe'},
+  {id: 'sunset', name: 'Sunset', cols: ['#ffb347', '#ff4f8b'], kind: 'grad', req: {fruits: 50}},
+  {id: 'candy', name: 'Candy', cols: ['#ff6fae', '#fff4f9'], kind: 'stripe', req: {fruits: 150}},
+  {id: 'tiger', name: 'Tiger', cols: ['#ff9f1c', '#2d1a0c'], kind: 'band', req: {games: 25}},
+  {id: 'midnight', name: 'Midnight', cols: ['#2c3a63', '#151c33'], kind: 'grad', glow: '#4de1ff', req: {score: 30}},
+  {id: 'rainbow', name: 'Rainbow', kind: 'rainbow', req: {fruits: 500}},
+  {id: 'gold', name: 'Gold', cols: ['#ffe57a', '#d39b00'], kind: 'grad', shine: true, req: {score: 60}},
+  {id: 'ghost', name: 'Ghost', cols: ['rgba(255,255,255,.92)', 'rgba(205,218,255,.55)'], kind: 'grad', glow: 'rgba(255,255,255,.55)', req: {modes: 8}},
+];
+const FACES = [
+  {id: 'happy', name: 'Happy'},
+  {id: 'cute', name: 'Cute'},
+  {id: 'sleepy', name: 'Sleepy', req: {games: 10}},
+  {id: 'cool', name: 'Cool', req: {score: 25}},
+  {id: 'angry', name: 'Grumpy', req: {mode: 'turbo', score: 20}},
+  {id: 'star', name: 'Starry', req: {fruits: 1000}},
+];
+const HATS = [
+  {id: 'none', name: 'None'},
+  {id: 'party', name: 'Party hat'},
+  {id: 'bow', name: 'Bow'},
+  {id: 'flower', name: 'Flower', req: {games: 10}},
+  {id: 'cap', name: 'Cap', req: {fruits: 100}},
+  {id: 'crown', name: 'Crown', req: {mode: 'classic', score: 30}},
+  {id: 'wizard', name: 'Wizard hat', req: {mode: 'portal', score: 25}},
+  {id: 'chef', name: 'Chef\'s hat', req: {mode: 'feast', score: 40}},
+  {id: 'halo', name: 'Halo', req: {mode: 'zen', score: 80}},
+];
+const FRUITS = [
+  {id: 'apple', name: 'Apple', col: '#ef4444'},
+  {id: 'cherry', name: 'Cherries', col: '#dc2626'},
+  {id: 'berry', name: 'Strawberry', col: '#f43f5e', req: {fruits: 30}},
+  {id: 'donut', name: 'Doughnut', col: '#f472b6', req: {fruits: 200}},
+  {id: 'star', name: 'Star', col: '#facc15', req: {score: 45}},
+];
+const BOARDS = [
+  {id: 'meadow', name: 'Meadow', a: '#cfeeb4', b: '#c3e6a3', edge: '#6aa84f', rock: '#8d8176', dot: 'rgba(255,255,255,.35)'},
+  {id: 'sand', name: 'Beach', a: '#f7e6bb', b: '#efdba7', edge: '#c9a25d', rock: '#9b8a74', dot: 'rgba(255,255,255,.4)'},
+  {id: 'snow', name: 'Snow', a: '#f1f6fc', b: '#e4edf7', edge: '#9fb6d3', rock: '#7d8ea6', dot: 'rgba(160,190,230,.35)', req: {games: 15}},
+  {id: 'night', name: 'Night', a: '#1f2542', b: '#262d4f', edge: '#4c5ba3', rock: '#59607f', dot: 'rgba(255,255,255,.08)', req: {fruits: 300}},
+  {id: 'candy', name: 'Candy', a: '#ffe3f0', b: '#ffd5e8', edge: '#f07fb1', rock: '#b98fa6', dot: 'rgba(255,255,255,.5)', req: {modes: 5}},
+];
+const KINDS = [{id: 'skin', name: 'Skins', list: SKINS}, {id: 'face', name: 'Faces', list: FACES}, {id: 'hat', name: 'Hats', list: HATS}, {id: 'fruit', name: 'Fruit', list: FRUITS}, {id: 'board', name: 'Boards', list: BOARDS}];
+
+const PREF_KEY = 'snake-prefs-v1', STATS_KEY = 'snake-stats-v1';
+const prefs = Object.assign({mode: 'classic', speed: 'normal', size: 'm', skin: 'leaf', face: 'happy', hat: 'none', fruit: 'apple', board: 'meadow', seen: []}, load(PREF_KEY, {}));
+const savePrefs = () => keep(PREF_KEY, prefs);
+// fruit eaten in total, games played, the best score for every mode/speed/size, the best in each mode, and modes tried
+const stats = Object.assign({fruits: 0, games: 0, best: {}, modeBest: {}, played: {}, top: 0}, load(STATS_KEY, {}));
+const saveStats = () => keep(STATS_KEY, stats);
+const reqMet = r => !r || (r.fruits ? stats.fruits >= r.fruits : r.games ? stats.games >= r.games : r.mode ? (stats.modeBest[r.mode] || 0) >= r.score : r.score ? stats.top >= r.score : r.modes ? Object.keys(stats.played).length >= r.modes : true);
+const reqText = r => r.fruits ? `Eat ${r.fruits} fruit in total` : r.games ? `Play ${r.games} games` : r.mode ? `Score ${r.score} in ${MBY[r.mode].name}` : r.score ? `Score ${r.score} in one game` : `Play ${r.modes} different modes`;
+const reqProg = r => r.fruits ? [stats.fruits, r.fruits] : r.games ? [stats.games, r.games] : r.mode ? [stats.modeBest[r.mode] || 0, r.score] : r.score ? [stats.top, r.score] : [Object.keys(stats.played).length, r.modes];
+const pick = (kind, id) => KINDS.find(k => k.id === kind).list.find(x => x.id === id) || KINDS.find(k => k.id === kind).list[0];
+const look = () => ({skin: pick('skin', prefs.skin), face: pick('face', prefs.face), hat: pick('hat', prefs.hat), fruit: pick('fruit', prefs.fruit), board: pick('board', prefs.board)});
+const unlockedIds = () => KINDS.flatMap(k => k.list.filter(x => x.req && reqMet(x.req)).map(x => k.id + ':' + x.id));
+
+/* ---------- sound effects (follow the shared Rizzo volume) ---------- */
+const Sound = (() => {
+  let ctx = null;
+  const vol = () => RZ ? RZ.level('sfx') : 0.6;
+  const ac = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function tone(freq, dur, type = 'sine', gain = .2, delay = 0, slide = 0) {
+    const v = vol(); if (!v) return;
+    try {
+      const c = ac(), t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain * v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+    } catch {}
+  }
+  return {
+    tap() { tone(660, .03, 'triangle', .05); },
+    turn() { tone(320, .025, 'triangle', .025); },
+    eat(n) { const f = 520 * Math.pow(2, (n % 12) / 24); tone(f, .08, 'triangle', .13); tone(f * 1.5, .1, 'sine', .07, .04); },
+    portal() { tone(300, .25, 'sine', .08, 0, 3); },
+    rock() { tone(120, .12, 'square', .05, 0, .6); },
+    flip() { tone(700, .12, 'triangle', .08, 0, .5); tone(350, .12, 'triangle', .08, .1, 2); },
+    die() { tone(330, .14, 'square', .07, 0, .7); tone(220, .3, 'square', .07, .12, .5); },
+    best() { [784, 988, 1175, 1568].forEach((f, k) => tone(f, .14, 'triangle', .1, k * .08)); },
+    start() { tone(523, .08, 'triangle', .08); tone(784, .12, 'triangle', .08, .07); },
+    win() { [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, .2, 'triangle', .13, k * .1)); },
+  };
+})();
+
+/* ======================================================================
+   DRAWING: the board, fruit and the snake, shared by the game, the
+   cards and the Style previews
+   ====================================================================== */
+function skinCol(skin, i, n, t) {
+  if (skin.kind === 'rainbow') return `hsl(${(i * 24 - t * 90) % 360},88%,60%)`;
+  if (skin.kind === 'stripe') return skin.cols[i % 2];
+  if (skin.kind === 'band') return i % 3 === 2 ? skin.cols[1] : skin.cols[0];
+  const f = n > 1 ? i / (n - 1) : 0;   // a gradient from head to tail
+  return mix(skin.cols[0], skin.cols[1], f);
+}
+function mix(a, b, f) {
+  const p = c => c.startsWith('#') ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 1] : c.match(/[\d.]+/g).map(Number);
+  const x = p(a), y = p(b);
+  return `rgba(${x.slice(0, 3).map((v, k) => Math.round(v + (y[k] - v) * f)).join(',')},${(x[3] ?? 1) + ((y[3] ?? 1) - (x[3] ?? 1)) * f})`;
+}
+function drawBoard(c, W, H, cs, board, ox = 0, oy = 0) {
+  c.fillStyle = board.edge; roundRect(c, ox - cs * .18, oy - cs * .18, W * cs + cs * .36, H * cs + cs * .36, cs * .7); c.fill();
+  c.save(); roundRect(c, ox, oy, W * cs, H * cs, cs * .55); c.clip();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = (x + y) % 2 ? board.b : board.a; c.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5); }
+  c.fillStyle = board.dot;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x * 7 + y * 13) % 5 === 0) { c.beginPath(); c.arc(ox + (x + .3) * cs, oy + (y + .7) * cs, cs * .05, 0, 7); c.fill(); }
+  c.restore();
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function drawRock(c, x, y, cs, board, seed) {
+  const cx = x + cs / 2, cy = y + cs / 2;
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(cx + cs * .05, cy + cs * .12, cs * .42, cs * .3, 0, 0, 7); c.fill();
+  c.fillStyle = board.rock; c.beginPath();
+  for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, r = cs * (.36 + ((seed * (k + 3)) % 7) / 70); c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .9); }
+  c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.28)'; c.beginPath(); c.ellipse(cx - cs * .1, cy - cs * .12, cs * .14, cs * .08, -.5, 0, 7); c.fill();
+}
+function drawPortal(c, x, y, cs, col, t) {
+  const cx = x + cs / 2, cy = y + cs / 2;
+  for (let k = 3; k >= 0; k--) {
+    c.fillStyle = k % 2 ? col : 'rgba(255,255,255,.85)';
+    c.globalAlpha = .35 + k * .15;
+    c.beginPath(); c.arc(cx, cy, cs * (.12 + k * .1) * (1 + Math.sin(t * 4 + k) * .05), 0, 7); c.fill();
+  }
+  c.globalAlpha = 1;
+  c.strokeStyle = col; c.lineWidth = cs * .08; c.beginPath(); c.arc(cx, cy, cs * .44, t * 3, t * 3 + 4.4); c.stroke();
+}
+function drawFruit(c, kind, cx, cy, cs, t) {
+  const s = cs * (1 + Math.sin(t * 5) * .04);
+  c.save(); c.translate(cx, cy);
+  c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(0, s * .34, s * .32, s * .1, 0, 0, 7); c.fill();
+  if (kind === 'apple') {
+    c.fillStyle = '#ef4444'; c.beginPath(); c.arc(-s * .1, s * .02, s * .3, 0, 7); c.arc(s * .1, s * .02, s * .3, 0, 7); c.fill();
+    c.strokeStyle = '#7a4a1e'; c.lineWidth = s * .06; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, -s * .22); c.lineTo(s * .03, -s * .36); c.stroke();
+    c.fillStyle = '#3fbf5f'; c.beginPath(); c.ellipse(s * .13, -s * .32, s * .12, s * .06, -.5, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(-s * .16, -s * .08, s * .07, s * .1, .5, 0, 7); c.fill();
+  } else if (kind === 'cherry') {
+    c.strokeStyle = '#3f8f3f'; c.lineWidth = s * .05; c.lineCap = 'round'; c.beginPath(); c.moveTo(-s * .16, s * .02); c.quadraticCurveTo(-s * .05, -s * .3, s * .08, -s * .36); c.moveTo(s * .16, s * .06); c.quadraticCurveTo(s * .12, -s * .2, s * .08, -s * .36); c.stroke();
+    for (const [x, y] of [[-s * .17, s * .1], [s * .17, s * .14]]) { c.fillStyle = '#dc2626'; c.beginPath(); c.arc(x, y, s * .18, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x - s * .06, y - s * .06, s * .045, 0, 7); c.fill(); }
+  } else if (kind === 'berry') {
+    c.fillStyle = '#f43f5e'; c.beginPath(); c.moveTo(-s * .3, -s * .14); c.quadraticCurveTo(0, -s * .26, s * .3, -s * .14); c.quadraticCurveTo(s * .28, s * .22, 0, s * .36); c.quadraticCurveTo(-s * .28, s * .22, -s * .3, -s * .14); c.fill();
+    c.fillStyle = '#ffe98a'; for (const [x, y] of [[-.14, -.04], [.02, -.06], [.16, -.02], [-.08, .1], [.08, .12], [0, .24]]) { c.beginPath(); c.ellipse(x * s, y * s, s * .025, s * .035, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#2fa34a'; c.beginPath(); for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * .55; c.lineTo(Math.cos(a) * s * .22, -s * .18 + Math.sin(a) * s * .12); c.lineTo(Math.cos(a + .27) * s * .08, -s * .2 + Math.sin(a + .27) * s * .05); } c.fill();
+  } else if (kind === 'donut') {
+    c.fillStyle = '#e0a15e'; c.beginPath(); c.arc(0, 0, s * .34, 0, 7); c.fill();
+    c.fillStyle = '#f472b6'; c.beginPath(); c.arc(0, -s * .02, s * .3, 0, 7); c.fill();
+    c.fillStyle = 'rgba(0,0,0,0)'; c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(0, 0, s * .1, 0, 7); c.fillStyle = '#000'; c.fill(); c.globalCompositeOperation = 'source-over';
+    const sp = ['#fff', '#facc15', '#60a5fa', '#34d399'];
+    for (let k = 0; k < 8; k++) { const a = k * .8, r = s * .2; c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r - s * .02); c.rotate(a * 2); c.fillStyle = sp[k % 4]; c.fillRect(-s * .04, -s * .012, s * .08, s * .024); c.restore(); }
+  } else {
+    c.fillStyle = '#facc15'; c.strokeStyle = '#c28a00'; c.lineWidth = s * .04; c.lineJoin = 'round'; c.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? s * .15 : s * .36; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#7a5200'; c.beginPath(); c.arc(-s * .07, -s * .02, s * .03, 0, 7); c.arc(s * .07, -s * .02, s * .03, 0, 7); c.fill();
+  }
+  c.restore();
+}
+// the snake: a list of runs (each a list of points in cell units); the head is the first point of the first run
+function drawSnake(c, runs, dir, cs, lk, t, opts = {}) {
+  const skin = lk.skin, n = runs.reduce((a, r) => a + r.length, 0), w = cs * .74;
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const P = p => [(p[0] + .5) * cs, (p[1] + .5) * cs];
+  // a soft shadow, then a glow for some skins
+  for (const pass of ['shadow', 'glow']) {
+    if (pass === 'glow' && !skin.glow) continue;
+    c.strokeStyle = pass === 'shadow' ? 'rgba(0,0,0,.18)' : skin.glow; c.lineWidth = pass === 'shadow' ? w : w + cs * .16;
+    for (const r of runs) { c.beginPath(); r.forEach((p, k) => { const [x, y] = P(p); const yy = pass === 'shadow' ? y + cs * .1 : y; k ? c.lineTo(x, yy) : c.moveTo(x, yy); }); if (r.length === 1) { const [x, y] = P(r[0]); c.lineTo(x + .01, y + (pass === 'shadow' ? cs * .1 : 0)); } c.stroke(); }
+  }
+  // the body, a segment at a time (so stripes and gradients work), tail first so the head sits on top
+  let idx = n - 1;
+  for (let ri = runs.length - 1; ri >= 0; ri--) {
+    const r = runs[ri];
+    for (let k = r.length - 1; k >= 1; k--, idx--) {
+      const [x1, y1] = P(r[k]), [x2, y2] = P(r[k - 1]);
+      c.strokeStyle = opts.flash ? '#fff' : skinCol(skin, idx, n, t); c.lineWidth = w * (1 - idx / Math.max(n, 1) * .22);
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    }
+    if (r.length === 1) { const [x, y] = P(r[0]); c.fillStyle = skinCol(skin, idx, n, t); c.beginPath(); c.arc(x, y, w / 2 * (1 - idx / Math.max(n, 1) * .22), 0, 7); c.fill(); }
+    idx--;
+  }
+  // a shine along the back
+  if (!opts.flash) {
+    c.strokeStyle = skin.shine ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.22)'; c.lineWidth = w * .26;
+    for (const r of runs) { c.beginPath(); r.forEach((p, k) => { const [x, y] = P(p); k ? c.lineTo(x - cs * .08, y - cs * .1) : c.moveTo(x - cs * .08, y - cs * .1); }); c.stroke(); }
+  }
+  // the head
+  const [hx, hy] = P(runs[0][0]), fx = dir[0], fy = dir[1], px = -fy, py = fx;
+  c.fillStyle = opts.flash ? '#fff' : skinCol(skin, 0, n, t); c.beginPath(); c.arc(hx, hy, w * .56, 0, 7); c.fill();
+  if (skin.kind === 'stripe' && !opts.flash) { c.fillStyle = skin.cols[0]; c.beginPath(); c.arc(hx, hy, w * .56, 0, 7); c.fill(); }
+  // a tongue now and then
+  if (!opts.dead && Math.sin(t * 2.2) > .93) {
+    c.strokeStyle = '#ff4d6d'; c.lineWidth = cs * .06;
+    const tx = hx + fx * cs * .45, ty = hy + fy * cs * .45, ex = hx + fx * cs * .72, ey = hy + fy * cs * .72;
+    c.beginPath(); c.moveTo(tx, ty); c.lineTo(ex, ey); c.lineTo(ex + (fx + px) * cs * .1, ey + (fy + py) * cs * .1); c.moveTo(ex, ey); c.lineTo(ex + (fx - px) * cs * .1, ey + (fy - py) * cs * .1); c.stroke();
+  }
+  drawFace(c, lk.face.id, hx, hy, fx, fy, px, py, cs, t, opts.dead);
+  if (lk.hat.id !== 'none') drawHat(c, lk.hat.id, hx, hy - cs * .5, cs, t);
+}
+function drawFace(c, face, hx, hy, fx, fy, px, py, cs, t, dead) {
+  const e = s => [hx + fx * cs * .12 + px * cs * .2 * s, hy + fy * cs * .12 + py * cs * .2 * s];
+  const eyes = [e(1), e(-1)];
+  if (dead) {   // crosses for eyes
+    c.strokeStyle = '#1b1b1b'; c.lineWidth = cs * .06;
+    for (const [x, y] of eyes) { const r = cs * .09; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); }
+    return;
+  }
+  const blink = (t % 3.7) < .12;
+  if (face === 'cool') {
+    c.strokeStyle = '#111'; c.lineWidth = cs * .07; c.beginPath(); c.moveTo(...eyes[0]); c.lineTo(...eyes[1]); c.stroke();
+    for (const [x, y] of eyes) { c.fillStyle = '#111'; c.beginPath(); c.arc(x, y, cs * .15, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(x - cs * .05, y - cs * .05, cs * .04, 0, 7); c.fill(); }
+    return;
+  }
+  if (face === 'sleepy' || blink) {
+    c.strokeStyle = '#1b1b1b'; c.lineWidth = cs * .05;
+    for (const [x, y] of eyes) { c.beginPath(); c.moveTo(x - px * cs * .09 - fx * cs * .03, y - py * cs * .09 - fy * cs * .03); c.quadraticCurveTo(x + fx * cs * .05, y + fy * cs * .05, x + px * cs * .09 - fx * cs * .03, y + py * cs * .09 - fy * cs * .03); c.stroke(); }
+    if (face === 'sleepy' && (t % 4) < 2) { c.fillStyle = 'rgba(30,40,60,.6)'; c.font = `900 ${cs * .32}px Nunito,system-ui,sans-serif`; c.fillText('z', hx + cs * .35, hy - cs * .45 - (t % 2) * cs * .1); }
+    return;
+  }
+  if (face === 'star') {
+    for (const [x, y] of eyes) { c.fillStyle = '#ffd23f'; c.strokeStyle = '#8a6100'; c.lineWidth = cs * .02; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? cs * .06 : cs * .15; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.closePath(); c.fill(); c.stroke(); }
+    return;
+  }
+  const big = face === 'cute' ? 1.25 : 1;
+  if (face === 'cute') { c.fillStyle = 'rgba(255,120,160,.55)'; for (const s of [1, -1]) { c.beginPath(); c.arc(hx - fx * cs * .05 + px * cs * .3 * s, hy - fy * cs * .05 + py * cs * .3 * s, cs * .08, 0, 7); c.fill(); } }
+  for (const [x, y] of eyes) {
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, cs * .15 * big, 0, 7); c.fill();
+    c.fillStyle = '#1b1b1b'; c.beginPath(); c.arc(x + fx * cs * .05, y + fy * cs * .05, cs * .08 * big, 0, 7); c.fill();
+    if (face === 'cute') { c.fillStyle = '#fff'; c.beginPath(); c.arc(x + fx * cs * .02 - cs * .03, y + fy * cs * .02 - cs * .03, cs * .03, 0, 7); c.fill(); }
+  }
+  if (face === 'angry') {
+    c.strokeStyle = '#1b1b1b'; c.lineWidth = cs * .06;
+    for (const s of [1, -1]) { const [x, y] = e(s); c.beginPath(); c.moveTo(x - fx * cs * .14 + px * cs * .12 * s, y - fy * cs * .14 + py * cs * .12 * s); c.lineTo(x - fx * cs * .2 - px * cs * .06 * s, y - fy * cs * .2 - py * cs * .06 * s); c.stroke(); }
+  }
+}
+// hats sit above the head like a sticker, the same way up whichever way the snake is going
+function drawHat(c, hat, x, y, cs, t) {
+  const s = cs;
+  c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
+  if (hat === 'party') {
+    c.fillStyle = '#7c5cff'; c.beginPath(); c.moveTo(-s * .2, s * .12); c.lineTo(0, -s * .38); c.lineTo(s * .2, s * .12); c.closePath(); c.fill();
+    c.strokeStyle = '#ffd23f'; c.lineWidth = s * .05; c.beginPath(); c.moveTo(-s * .12, -s * .06); c.lineTo(s * .09, -s * .02); c.moveTo(-s * .06, -s * .2); c.lineTo(s * .05, -s * .18); c.stroke();
+    c.fillStyle = '#ff5c93'; c.beginPath(); c.arc(0, -s * .4, s * .07, 0, 7); c.fill();
+  } else if (hat === 'bow') {
+    c.fillStyle = '#ff5c93';
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-s * .3, -s * .24, -s * .3, 0); c.quadraticCurveTo(-s * .3, s * .2, 0, 0); c.fill();
+    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(s * .3, -s * .24, s * .3, 0); c.quadraticCurveTo(s * .3, s * .2, 0, 0); c.fill();
+    c.fillStyle = '#d63d75'; c.beginPath(); c.arc(0, 0, s * .07, 0, 7); c.fill();
+  } else if (hat === 'flower') {
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + t * .5; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(Math.cos(a) * s * .13, -s * .05 + Math.sin(a) * s * .13, s * .09, s * .06, a, 0, 7); c.fill(); }
+    c.fillStyle = '#ffc83d'; c.beginPath(); c.arc(0, -s * .05, s * .08, 0, 7); c.fill();
+  } else if (hat === 'cap') {
+    c.fillStyle = '#ef4444'; c.beginPath(); c.arc(0, s * .08, s * .24, Math.PI, 0); c.fill();
+    c.fillStyle = '#b91c1c'; c.beginPath(); c.ellipse(s * .2, s * .08, s * .2, s * .05, 0, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -s * .17, s * .04, 0, 7); c.fill();
+  } else if (hat === 'crown') {
+    c.fillStyle = '#ffd23f'; c.strokeStyle = '#b07a00'; c.lineWidth = s * .03;
+    c.beginPath(); c.moveTo(-s * .24, s * .1); c.lineTo(-s * .26, -s * .14); c.lineTo(-s * .12, -s * .02); c.lineTo(0, -s * .22); c.lineTo(s * .12, -s * .02); c.lineTo(s * .26, -s * .14); c.lineTo(s * .24, s * .1); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#ef4444'; c.beginPath(); c.arc(0, s * .03, s * .04, 0, 7); c.fill();
+  } else if (hat === 'wizard') {
+    c.fillStyle = '#4c3fb6'; c.beginPath(); c.moveTo(-s * .28, s * .12); c.quadraticCurveTo(0, s * .02, s * .28, s * .12); c.lineTo(s * .06, -s * .2); c.quadraticCurveTo(s * .1, -s * .42, s * .26, -s * .44); c.quadraticCurveTo(-s * .02, -s * .44, -s * .1, -s * .2); c.closePath(); c.fill();
+    c.fillStyle = '#ffd23f'; for (const [a, b] of [[-.06, -.02], [.06, -.16]]) { c.beginPath(); c.arc(a * s, b * s, s * .03, 0, 7); c.fill(); }
+  } else if (hat === 'chef') {
+    c.fillStyle = '#fff'; c.strokeStyle = '#c9cfd8'; c.lineWidth = s * .025;
+    c.beginPath(); c.arc(-s * .12, -s * .14, s * .12, 0, 7); c.arc(s * .12, -s * .14, s * .12, 0, 7); c.arc(0, -s * .22, s * .14, 0, 7); c.fill();
+    c.fillRect(-s * .17, -s * .12, s * .34, s * .22); c.strokeRect(-s * .17, -s * .02, s * .34, s * .12);
+  } else if (hat === 'halo') {
+    c.strokeStyle = '#ffd23f'; c.lineWidth = s * .07; c.globalAlpha = .9 + Math.sin(t * 3) * .1;
+    c.beginPath(); c.ellipse(0, -s * .12 + Math.sin(t * 2) * s * .03, s * .24, s * .08, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
+  }
+  c.restore();
+}
+
+/* ======================================================================
+   THE GAME
+   ====================================================================== */
+const DIRS = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]};
+let G = null;
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const PORTAL_COLS = ['#8b5cf6', '#f59e0b'];
+function freeCell(avoid) {
+  const free = [];
+  for (let y = 0; y < G.n; y++) for (let x = 0; x < G.n; x++) if (!occupied(x, y) && !(avoid && avoid(x, y))) free.push([x, y]);
+  return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+function occupied(x, y) {
+  return G.body.some(p => p[0] === x && p[1] === y) || G.rocks.some(p => p[0] === x && p[1] === y) || G.fruits.some(f => f.x === x && f.y === y) || G.portals.some(p => p.x === x && p.y === y);
+}
+function newGame() {
+  const mode = prefs.mode, speed = SPEEDS.find(s => s.id === prefs.speed), n = SIZES.find(s => s.id === prefs.size).n;
+  const mid = Math.floor(n / 2);
+  G = {mode, n, speed: speed.id, size: prefs.size, tick: speed.ms, dir: [1, 0], queue: [], body: [[4, mid], [3, mid], [2, mid], [1, mid]], prevTail: [0, mid], grow: 0,
+    rocks: [], portals: [], fruits: [], score: 0, acc: 0, state: 'ready', t: 0, parts: [], pops: [], flash: 0, shake: 0, lastTurn: 0, best: stats.best[`${mode}|${speed.id}|${prefs.size}`] || 0, beatBest: false};
+  if (mode === 'portal') {
+    for (let k = 0; k < 2; k++) {
+      const a = freeCell((x, y) => Math.abs(y - mid) < 2 || x < 2 || y < 1 || x > n - 2 || y > n - 2), b = a && freeCell((x, y) => Math.abs(y - mid) < 2 || Math.abs(x - a[0]) + Math.abs(y - a[1]) < n / 2 || x < 1 || y < 1 || x > n - 2 || y > n - 2);
+      if (a && b) { G.portals.push({x: a[0], y: a[1], to: G.portals.length + 1, c: k}); G.portals.push({x: b[0], y: b[1], to: G.portals.length - 1, c: k}); }
+    }
+  }
+  G.fruits.push({x: Math.min(n - 3, mid + 4), y: mid, born: 0});
+  for (let k = 1; k < (mode === 'feast' ? 5 : 1); k++) addFruit();
+  const lk = look();
+  $('#home').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#ov').classList.add('hidden');
+  const m = MBY[mode];
+  $('#mName').textContent = m.name; $('#game').style.setProperty('--mc', m.col);
+  $('#bestN').textContent = G.best; $('#scoreN').textContent = 0;
+  drawIcon($('#fruitIc'), c => drawFruit(c, lk.fruit.id, 24, 26, 40, 0));
+  layout(); showStart();
+  G.last = performance.now();
+  if (!loopOn) { loopOn = true; requestAnimationFrame(frame); }
+}
+function addFruit() { const c = freeCell((x, y) => Math.abs(x - G.body[0][0]) + Math.abs(y - G.body[0][1]) < 2); if (c) G.fruits.push({x: c[0], y: c[1], born: G.t}); }
+function addRock() {
+  const [hx, hy] = G.body[0], [dx, dy] = G.dir;
+  // never right in front of you, and never next to your head
+  const c = freeCell((x, y) => Math.abs(x - hx) + Math.abs(y - hy) < 3 || (dx && y === hy && Math.sign(x - hx) === dx && Math.abs(x - hx) < 6) || (dy && x === hx && Math.sign(y - hy) === dy && Math.abs(y - hy) < 6));
+  if (c) { G.rocks.push([c[0], c[1], G.t]); Sound.rock(); }
+}
+let S = 20;
+function layout() {
+  if (!G) return;
+  const st = $('#stage'), avail = Math.min(st.clientWidth - 8, st.clientHeight - 8, 720);
+  S = Math.max(10, Math.floor((avail - 10) / (G.n + .4)));
+  const px = Math.round(S * (G.n + .4)), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.style.width = cv.style.height = px + 'px'; cv.width = cv.height = Math.round(px * dpr);
+  G.dpr = dpr;
+}
+addEventListener('resize', () => { layout(); if (!$('#home').classList.contains('hidden')) scrollToCard(cardIdx, true); });
+function showStart() {
+  removeStart();
+  const el = document.createElement('div'); el.className = 'startnote'; el.id = 'startNote';
+  el.innerHTML = touchy() ? 'Swipe, or use the arrows,<br>to start' : '<span class="keys"><i>↑</i><i>←</i><i>↓</i><i>→</i></span>Press an arrow key to start';
+  $('#stage').appendChild(el);
+}
+function removeStart() { const el = $('#startNote'); if (el) el.remove(); }
+const touchy = () => (RZ && RZ.device && RZ.device.touch) || matchMedia('(pointer:coarse)').matches;
+
+// a turn: queued so quick double turns both happen, and you can't turn straight back on yourself
+function turn(name) {
+  if (!G || G.state === 'over' || G.state === 'paused') return;
+  const d = DIRS[name];
+  const last = G.queue.length ? G.queue[G.queue.length - 1] : G.dir;
+  if (d[0] === -last[0] && d[1] === -last[1] && G.body.length > 1) return;
+  if (d[0] === last[0] && d[1] === last[1]) { if (G.state === 'ready') go(); return; }
+  if (G.queue.length < 3) G.queue.push(d);
+  if (G.state === 'ready') go();
+}
+function go() { G.state = 'run'; G.acc = 0; removeStart(); Sound.start(); step(); }   // the first step straight away, so the snake glides on from where it sits
+function step() {
+  if (G.queue.length) G.dir = G.queue.shift();
+  const [dx, dy] = G.dir, n = G.n, wrap = G.mode === 'wrap' || G.mode === 'zen';
+  let [x, y] = G.body[0];
+  x += dx; y += dy;
+  if (x < 0 || y < 0 || x >= n || y >= n) { if (!wrap) return die(); x = (x + n) % n; y = (y + n) % n; }
+  const portal = G.portals.find(p => p.x === x && p.y === y);
+  if (portal) { const o = G.portals[portal.to]; x = o.x; y = o.y; Sound.portal(); G.ported = G.t; }
+  const fi = G.fruits.findIndex(f => f.x === x && f.y === y);
+  const growing = fi >= 0 || G.grow > 0;
+  // bumping into yourself (the tail end moves away this step unless you're growing) or a rock
+  const bodyHit = G.body.some((p, k) => p[0] === x && p[1] === y && (growing || k < G.body.length - 1));
+  const rockHit = G.rocks.some(p => p[0] === x && p[1] === y);
+  if ((bodyHit && G.mode !== 'zen') || rockHit) return die();
+  G.body.unshift([x, y]);
+  if (growing) { G.prevTail = null; if (G.grow > 0) G.grow--; } else G.prevTail = G.body.pop();
+  if (fi >= 0) eat(fi, x, y);
+}
+function eat(fi, x, y) {
+  const lk = look(), f = FRUITS.find(q => q.id === lk.fruit.id);
+  G.fruits.splice(fi, 1);
+  G.score++; Sound.eat(G.score); vibrate(10);
+  $('#scoreN').textContent = G.score;
+  const chip = $('#scoreChip'); chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump');
+  if (!reduced()) for (let k = 0; k < 10; k++) { const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 3; G.parts.push({x: x + .5, y: y + .5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: .5, t: 0, col: k % 3 ? f.col : '#fff'}); }
+  G.pops.push({x: x + .5, y: y + .2, t: 0});
+  if (!G.beatBest && G.best && G.score > G.best) { G.beatBest = true; banner('New best!'); Sound.best(); }
+  if (G.mode === 'turbo') G.tick = Math.max(42, G.tick * .965);
+  if (G.mode === 'rocks') addRock();
+  if (G.mode === 'flip' && G.body.length > 1) {
+    // turn round: the tail becomes the head, heading away from the body
+    G.body.reverse();
+    const [a, b] = G.body;
+    let ddx = a[0] - b[0], ddy = a[1] - b[1];
+    if (Math.abs(ddx) + Math.abs(ddy) !== 1) { ddx = -G.dir[0]; ddy = -G.dir[1]; }
+    G.dir = [Math.sign(ddx), Math.sign(ddy)]; G.queue = []; G.prevTail = null; G.flipT = G.t;
+    Sound.flip();
+  }
+  addFruit();
+  if (G.mode === 'feast') while (G.fruits.length < 5 && freeCell()) addFruit();
+  if (!G.fruits.length && !freeCell()) return win();
+}
+function die() {
+  G.state = 'over'; G.deadT = G.t; G.shake = 1;
+  Sound.die(); vibrate([40, 40, 60]);
+  setTimeout(() => { if (G && G.state === 'over') finish(false); }, 1100);
+}
+function win() { G.state = 'over'; G.deadT = G.t; G.won = true; Sound.win(); setTimeout(() => { if (G) finish(true); }, 700); }
+function banner(text) {
+  const b = document.createElement('div'); b.className = 'banner'; b.textContent = text;
+  $('#stage').appendChild(b); setTimeout(() => b.remove(), 1400);
+}
+
+/* ---------- drawing a frame ---------- */
+let loopOn = false;
+function frame(now) {
+  if (!G) { loopOn = false; return; }
+  requestAnimationFrame(frame);
+  const dt = Math.min(.1, (now - G.last) / 1000); G.last = now;
+  const paused = G.state === 'paused' || (RZ && RZ.menuOpen);
+  if (!paused) {
+    G.t += dt;
+    if (G.state === 'run') {
+      G.acc += dt * 1000;
+      while (G.acc >= G.tick && G.state === 'run') { G.acc -= G.tick; step(); }
+    }
+    for (const p of G.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .9; p.vy *= .9; }
+    G.parts = G.parts.filter(p => p.t < p.life);
+    for (const p of G.pops) p.t += dt; G.pops = G.pops.filter(p => p.t < .7);
+    G.shake = Math.max(0, G.shake - dt * 3);
+  }
+  render();
+}
+// where the snake is drawn right now: between its last two positions, so it glides
+function snakeRuns() {
+  const b = G.body, f = G.state === 'run' ? clamp(G.acc / G.tick, 0, 1) : G.state === 'ready' ? 1 : 1, n = G.n;
+  const adj = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) === 1;
+  const runs = [];
+  let cur = [];
+  // the head: sliding from the second cell into the first
+  if (b.length > 1 && adj(b[0], b[1])) cur.push([b[1][0] + (b[0][0] - b[1][0]) * f, b[1][1] + (b[0][1] - b[1][1]) * f]);
+  else if (b.length > 1) {
+    // it went through a wall or a portal: draw it coming out of the far side, and its neck going into the near side
+    runs.push([[b[0][0] - G.dir[0] * (1 - f), b[0][1] - G.dir[1] * (1 - f)]]);
+    cur.push([b[1][0] + G.dir[0] * f, b[1][1] + G.dir[1] * f]);
+  } else cur.push(b[0]);
+  for (let k = 1; k < b.length; k++) {
+    if (!adj(b[k - 1], b[k]) && k > 1) { runs.push(cur); cur = []; }
+    cur.push(b[k]);
+  }
+  // the tail end: sliding away from where it was
+  const pt = G.prevTail, last = b[b.length - 1];
+  if (pt && adj(pt, last)) cur.push([pt[0] + (last[0] - pt[0]) * f, pt[1] + (last[1] - pt[1]) * f]);
+  runs.push(cur);
+  // the head run goes first
+  if (runs.length > 1 && runs[0].length === 1 && !(b.length > 1 && adj(b[0], b[1]))) return runs;
+  return runs;
+}
+function render() {
+  const c = ctx, lk = look(), n = G.n, dpr = G.dpr || 1, cs = S, pad = S * .2;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, cv.width, cv.height);
+  const sh = G.shake * S * .25;
+  c.translate(pad + (Math.random() - .5) * sh, pad + (Math.random() - .5) * sh);
+  drawBoard(c, n, n, cs, lk.board);
+  c.save(); roundRect(c, 0, 0, n * cs, n * cs, cs * .55); c.clip();
+  for (const p of G.portals) drawPortal(c, p.x * cs, p.y * cs, cs, PORTAL_COLS[p.c], G.t);
+  for (const r of G.rocks) { const age = G.t - (r[2] || 0), sc = clamp(age * 4, 0, 1); c.save(); c.translate((r[0] + .5) * cs, (r[1] + .5) * cs); c.scale(sc, sc); drawRock(c, -cs / 2, -cs / 2, cs, lk.board, r[0] * 7 + r[1] * 3); c.restore(); }
+  for (const f of G.fruits) { const sc = clamp((G.t - f.born) * 5, 0, 1); c.save(); c.translate((f.x + .5) * cs, (f.y + .5) * cs); c.scale(sc, sc); drawFruit(c, lk.fruit.id, 0, 0, cs, G.t + f.x); c.restore(); }
+  const dead = G.state === 'over' && !G.won;
+  const flash = dead && Math.floor((G.t - G.deadT) * 8) % 2 === 0 && G.t - G.deadT < .8;
+  drawSnake(c, snakeRuns(), G.dir, cs, lk, G.t, {dead, flash});
+  c.restore();
+  for (const p of G.parts) { c.globalAlpha = 1 - p.t / p.life; c.fillStyle = p.col; c.beginPath(); c.arc(p.x * cs, p.y * cs, cs * .1, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
+  for (const p of G.pops) {
+    c.globalAlpha = 1 - p.t / .7; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 3;
+    c.font = `900 ${cs * .55}px Nunito,system-ui,sans-serif`; c.textAlign = 'center';
+    c.strokeText('+1', p.x * cs, (p.y - p.t * .8) * cs); c.fillText('+1', p.x * cs, (p.y - p.t * .8) * cs);
+  }
+  c.globalAlpha = 1; c.textAlign = 'start';
+}
+
+/* ---------- controls: arrow keys, WASD, swipes, and the arrow pad ---------- */
+const KEYMAP = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right'};
+addEventListener('keydown', e => {
+  if (!G || $('#game').classList.contains('hidden') || (RZ && RZ.menuOpen)) return;
+  if (KEYMAP[e.code]) { e.preventDefault(); if (G.state === 'paused') return; turn(KEYMAP[e.code]); return; }
+  if ((e.key === 'Escape' || e.code === 'KeyP' || e.code === 'Space') && !e.repeat) {
+    e.preventDefault();
+    if (G.state === 'over') return;
+    if (G.state === 'paused') resume(); else if (G.state === 'run' || G.state === 'ready') pause();
+  }
+});
+(() => {   // swipe on the board: each 22 pixels of slide counts as a turn, so you can swipe twice without lifting
+  let s = null;
+  cv.addEventListener('pointerdown', e => { s = {x: e.clientX, y: e.clientY, id: e.pointerId}; try { cv.setPointerCapture(e.pointerId); } catch {} });
+  cv.addEventListener('pointermove', e => {
+    if (!s || s.id !== e.pointerId) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    s.x = e.clientX; s.y = e.clientY;
+  });
+  const end = () => { s = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+})();
+(() => {   // the arrow pad: a finger presses whichever arrow it's over, and sliding onto another presses that one
+  const pad = $('#dpad'), fingers = new Map();
+  const under = e => { const t = document.elementFromPoint(e.clientX, e.clientY), b = t && t.closest && t.closest('button'); return b && pad.contains(b) ? b : null; };
+  const sync = () => { const on = new Set(fingers.values()); pad.querySelectorAll('button').forEach(b => b.classList.toggle('down', on.has(b))); };
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch {}
+    const b = under(e); fingers.set(e.pointerId, b); sync();
+    if (b) { turn(b.dataset.d); vibrate(6); }
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!fingers.has(e.pointerId)) return;
+    const b = under(e);
+    if (b !== fingers.get(e.pointerId)) { fingers.set(e.pointerId, b); sync(); if (b) { turn(b.dataset.d); vibrate(6); } }
+  });
+  const up = e => { if (fingers.delete(e.pointerId)) sync(); };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('lostpointercapture', up);
+  pad.addEventListener('contextmenu', e => e.preventDefault());
+})();
+
+/* ---------- pausing, finishing ---------- */
+function pause() {
+  if (!G || G.state === 'over' || G.state === 'paused') return;
+  G.was = G.state; G.state = 'paused';
+  $('#card').innerHTML = `<h2>Paused</h2><p class="sub">${esc(MBY[G.mode].name)} · ${G.score} fruit</p>
+    <div class="btns"><button class="primary" id="resBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>Carry on</button>
+    <div class="two"><button class="secondary" id="restartBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Restart</button><button class="secondary" id="setBtn"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</button></div>
+    <button class="secondary" id="menuBtn2"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Menu</button></div>`;
+  $('#ov').classList.remove('hidden');
+  $('#resBtn').onclick = () => { Sound.tap(); resume(); };
+  $('#restartBtn').onclick = () => { Sound.tap(); newGame(); };
+  $('#setBtn').onclick = () => RZ && RZ.openMenu();
+  $('#menuBtn2').onclick = () => { Sound.tap(); goHome(); };
+}
+function resume() { if (!G || G.state !== 'paused') return; G.state = G.was || 'run'; G.last = performance.now(); $('#ov').classList.add('hidden'); }
+$('#pauseBtn').onclick = () => { Sound.tap(); if (G && G.state === 'over') return; pause(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.state === 'run') pause(); });
+
+function finish(won) {
+  const before = new Set(unlockedIds());
+  const key = `${G.mode}|${G.speed}|${G.size}`, prev = stats.best[key] || 0, isBest = G.score > prev;
+  if (isBest) stats.best[key] = G.score;
+  stats.modeBest[G.mode] = Math.max(stats.modeBest[G.mode] || 0, G.score);
+  stats.top = Math.max(stats.top, G.score);
+  stats.fruits += G.score; stats.games++; stats.played[G.mode] = (stats.played[G.mode] || 0) + 1;
+  saveStats();
+  const fresh = unlockedIds().filter(id => !before.has(id));
+  const lk = look();
+  $('#card').innerHTML = `<h2>${won ? 'You filled the board!' : 'Game over'}</h2><p class="sub">${esc(MBY[G.mode].name)} · ${SPEEDS.find(s => s.id === G.speed).name} · ${SIZES.find(s => s.id === G.size).name}</p>
+    <div class="big"><canvas width="92" height="92" id="endFruit"></canvas>${G.score}</div>
+    ${isBest && G.score ? `<div class="newrec"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.15 6.38 20.1l1.07-6.25L2.9 9.4l6.3-.9z"/></svg>New best!</div>` : `<p class="sub">Best: ${prev}</p>`}
+    ${fresh.length ? `<div class="unl"><b>Unlocked in Style</b><div>${fresh.map(id => `<span><canvas width="56" height="56" data-u="${id}"></canvas>${esc(pick(...id.split(':')).name)}</span>`).join('')}</div></div>` : ''}
+    <div class="btns"><button class="primary" id="againBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Play again</button>
+    <div class="two"><button class="secondary" id="styleBtn2"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-1 1.3-2l-.5-1c-.6-1.2.3-2.5 1.6-2.5H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/></svg>Style</button><button class="secondary" id="homeBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Menu</button></div></div>`;
+  $('#ov').classList.remove('hidden');
+  drawIcon($('#endFruit'), c => drawFruit(c, lk.fruit.id, 46, 50, 80, 0));
+  $('#card').querySelectorAll('[data-u]').forEach(cnv => { const [k, id] = cnv.dataset.u.split(':'); drawOption(cnv, k, pick(k, id)); });
+  if (fresh.length) setTimeout(() => Sound.best(), 300);
+  $('#againBtn').onclick = () => { Sound.tap(); newGame(); };
+  $('#styleBtn2').onclick = () => { Sound.tap(); goHome(); openStyle(); };
+  $('#homeBtn').onclick = () => { Sound.tap(); goHome(); };
+}
+function goHome() {
+  G = null; $('#ov').classList.add('hidden'); $('#game').classList.add('hidden'); $('#home').classList.remove('hidden');
+  renderHome();
+}
+
+/* ======================================================================
+   SMALL PICTURES: the mode cards, the Style options and previews
+   ====================================================================== */
+function drawIcon(cnv, fn) { const c = cnv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cnv.width, cnv.height); fn(c); }
+// a little scene: a board with a snake on it (pts in cells), for the cards and previews
+function scene(cnv, opts) {
+  const c = cnv.getContext('2d'), W = opts.W, H = opts.H, lk = opts.lk || look();
+  const cs = Math.min(cnv.width / (W + .5), cnv.height / (H + .5)), ox = (cnv.width - W * cs) / 2, oy = (cnv.height - H * cs) / 2;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cnv.width, cnv.height);
+  if (!opts.noBoard) drawBoard(c, W, H, cs, lk.board, ox, oy);
+  c.save(); c.translate(ox, oy);
+  if (!opts.noBoard) { roundRect(c, 0, 0, W * cs, H * cs, cs * .55); c.clip(); }
+  (opts.portals || []).forEach((p, k) => drawPortal(c, p[0] * cs, p[1] * cs, cs, PORTAL_COLS[Math.floor(k / 2)], opts.t || 0));
+  (opts.rocks || []).forEach((r, k) => drawRock(c, r[0] * cs, r[1] * cs, cs, lk.board, k * 5 + 3));
+  (opts.fruits || []).forEach(f => drawFruit(c, lk.fruit.id, (f[0] + .5) * cs, (f[1] + .5) * cs, cs, opts.t || 0));
+  if (opts.pts) drawSnake(c, opts.runs || [opts.pts], opts.dir || [1, 0], cs, lk, opts.t || 0);
+  c.restore();
+}
+const CARD_ART = {
+  classic: {pts: [[5, 3], [4, 3], [3, 3], [2, 3], [2, 4], [2, 5]], dir: [1, 0], fruits: [[5, 5]]},
+  wrap: {runs: [[[0, 3], ], [[6.6, 3], [6, 3], [5, 3], [4, 3], [4, 4], [4, 5]]], dir: [1, 0], fruits: [[2, 1]]},
+  rocks: {pts: [[3, 4], [3, 5], [2, 5], [1, 5]], dir: [0, -1], rocks: [[1, 1], [5, 2], [4, 5], [2, 3]], fruits: [[5, 4]]},
+  portal: {pts: [[4, 5], [3, 5], [2, 5], [1, 5], [1, 4]], dir: [1, 0], portals: [[5, 5], [1, 1], [5, 1], [3, 3]], fruits: [[3, 1]]},
+  feast: {pts: [[3, 3], [2, 3], [1, 3], [1, 4]], dir: [1, 0], fruits: [[5, 1], [4, 3], [1, 1], [5, 5], [2, 5]]},
+  turbo: {pts: [[5, 3], [4, 3], [3, 3], [2, 3], [1, 3]], dir: [1, 0], fruits: [[5, 5]], lines: true},
+  flip: {pts: [[2, 3], [3, 3], [4, 3], [4, 4], [4, 5], [3, 5]], dir: [-1, 0], fruits: [[1, 1]], flip: true},
+  zen: {pts: [[4, 2], [5, 2], [5, 3], [5, 4], [4, 4], [3, 4], [3, 3], [3, 2], [3, 1], [4, 1]], dir: [0, 1], fruits: [[1, 5]]},
+};
+function cardArt(cnv, id, t) {
+  const a = CARD_ART[id];
+  scene(cnv, {W: 7, H: 7, ...a, t});
+  const c = cnv.getContext('2d'), cs = Math.min(cnv.width / 7.5, cnv.height / 7.5), ox = (cnv.width - 7 * cs) / 2, oy = (cnv.height - 7 * cs) / 2;
+  if (a.lines) { c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = cs * .12; c.lineCap = 'round'; for (const [y, l] of [[2.6, 1.6], [3.5, 2.4], [4.4, 1.4]]) { c.beginPath(); c.moveTo(ox + .2 * cs, oy + y * cs); c.lineTo(ox + (.2 + l) * cs, oy + y * cs); c.stroke(); } }
+  if (a.flip) { c.strokeStyle = MBY.flip.col; c.lineWidth = cs * .16; c.lineCap = 'round'; c.beginPath(); c.arc(ox + 3 * cs, oy + 1.6 * cs, cs * .9, Math.PI * .1, Math.PI * .95); c.stroke(); c.fillStyle = MBY.flip.col; c.beginPath(); const x = ox + 2.1 * cs, y = oy + 1.75 * cs; c.moveTo(x - cs * .3, y - cs * .1); c.lineTo(x + cs * .1, y - cs * .35); c.lineTo(x + cs * .12, y + cs * .15); c.fill(); }
+  if (id === 'zen') { c.fillStyle = 'rgba(255,255,255,.9)'; c.font = `900 ${cs * .9}px Nunito,system-ui,sans-serif`; c.fillText('∞', ox + .5 * cs, oy + 6.6 * cs); }
+}
+// one option in Style: a skin on a short snake, a face close up, a hat, a fruit, a board
+function drawOption(cnv, kind, item) {
+  const lk = {...look(), [kind]: item};
+  if (kind === 'skin') scene(cnv, {W: 4, H: 4, lk, pts: [[2.6, 1.2], [1.6, 1.2], [1.2, 1.6], [1.2, 2.4], [1.6, 2.8], [2.6, 2.8]], dir: [1, 0], noBoard: true, t: 1});
+  else if (kind === 'face' || kind === 'hat') scene(cnv, {W: 2.4, H: 2.4, lk: kind === 'face' ? {...lk, hat: HATS[0]} : lk, pts: [[1.2, 1.35], [0.1, 1.35]], dir: [1, 0], noBoard: true, t: 1});
+  else if (kind === 'fruit') drawIcon(cnv, c => drawFruit(c, item.id, cnv.width / 2, cnv.height / 2 + 4, cnv.width * .9, 0));
+  else scene(cnv, {W: 4, H: 4, lk, fruits: [[2, 1]], pts: [[1, 2.4], [0.2, 2.4]], dir: [1, 0], t: 1});
+}
+
+/* ======================================================================
+   HOME
+   ====================================================================== */
+let cardIdx = Math.max(0, MODES.findIndex(m => m.id === prefs.mode));
+const trophySvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8.5 20h7"/></svg>';
+function renderCards() {
+  $('#modes').innerHTML = MODES.map((m, k) => {
+    const b = stats.modeBest[m.id] || 0;
+    return `<button class="mode${k === cardIdx ? ' active' : ''}" data-k="${k}" style="--mc:${m.col}" aria-label="${m.name}">${b ? `<span class="pb">${trophySvg}${b}</span>` : ''}<canvas width="300" height="300" data-art="${m.id}"></canvas><h2>${m.name}</h2><p>${m.blurb}</p></button>`;
+  }).join('');
+  $('#modes').querySelectorAll('canvas').forEach(cnv => cardArt(cnv, cnv.dataset.art, 1));
+  $('#modeDots').innerHTML = MODES.map((_, k) => `<i class="${k === cardIdx ? 'on' : ''}"></i>`).join('');
+  $('#modePrev').disabled = cardIdx === 0; $('#modeNext').disabled = cardIdx === MODES.length - 1;
+  requestAnimationFrame(() => scrollToCard(cardIdx, true));
+}
+function scrollToCard(k, instant) {
+  const m = $('#modes'), card = m.children[k]; if (!card || $('#home').classList.contains('hidden')) return;
+  m.scrollTo({left: card.offsetLeft - (m.clientWidth - card.clientWidth) / 2, behavior: instant || reduced() ? 'auto' : 'smooth'});
+}
+function setCard(k) {
+  if (k === cardIdx && $('#modes').children[k] && $('#modes').children[k].classList.contains('active')) return;
+  cardIdx = k;
+  [...$('#modes').children].forEach((c, j) => c.classList.toggle('active', j === k));
+  [...$('#modeDots').children].forEach((c, j) => c.classList.toggle('on', j === k));
+  $('#modePrev').disabled = k === 0; $('#modeNext').disabled = k === MODES.length - 1;
+  prefs.mode = MODES[k].id; savePrefs(); renderPlay();
+}
+(() => {   // swiping and dragging the mode cards
+  const m = $('#modes');
+  let t = 0;
+  m.addEventListener('scroll', () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const mid = m.scrollLeft + m.clientWidth / 2;
+      let best = 0, bd = 1e9;
+      [...m.children].forEach((c, k) => { const d = Math.abs(c.offsetLeft + c.clientWidth / 2 - mid); if (d < bd) { bd = d; best = k; } });
+      setCard(best);
+    }, 60);
+  });
+  let drag = null;
+  m.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) drag = {x: e.clientX, s: m.scrollLeft, moved: false}; });
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (Math.abs(dx) > 5) { drag.moved = true; m.classList.add('dragging'); }
+    if (drag.moved) m.scrollLeft = drag.s - dx;
+  });
+  addEventListener('pointerup', () => {
+    if (!drag) return;
+    const moved = drag.moved; drag = null; m.classList.remove('dragging');
+    if (moved) { m._noClick = true; setTimeout(() => m._noClick = false, 50); requestAnimationFrame(() => m.dispatchEvent(new Event('scroll'))); }
+  });
+  m.addEventListener('click', e => {
+    if (m._noClick) return;
+    const c = e.target.closest('.mode'); if (!c) return;
+    const k = +c.dataset.k;
+    if (k !== cardIdx) { scrollToCard(k); setCard(k); Sound.tap(); } else { Sound.tap(); newGame(); }
+  });
+  $('#modePrev').onclick = () => { if (cardIdx > 0) { scrollToCard(cardIdx - 1); setCard(cardIdx - 1); Sound.tap(); } };
+  $('#modeNext').onclick = () => { if (cardIdx < MODES.length - 1) { scrollToCard(cardIdx + 1); setCard(cardIdx + 1); Sound.tap(); } };
+})();
+function renderPlay() {
+  const m = MBY[prefs.mode], b = stats.best[`${prefs.mode}|${prefs.speed}|${prefs.size}`];
+  $('#playSub').textContent = `${m.name} · ${SPEEDS.find(s => s.id === prefs.speed).name} · ${SIZES.find(s => s.id === prefs.size).name}${b ? ` · best ${b}` : ''}`;
+}
+function renderHome() {
+  $('#speedSeg').innerHTML = SPEEDS.map(s => `<button data-speed="${s.id}" class="${prefs.speed === s.id ? 'on' : ''}">${s.name}</button>`).join('');
+  $('#sizeSeg').innerHTML = SIZES.map(s => `<button data-size="${s.id}" class="${prefs.size === s.id ? 'on' : ''}">${s.name}</button>`).join('');
+  renderCards(); renderPlay();
+  scene($('#styleCv'), {W: 4, H: 2.2, noBoard: true, pts: [[3, 1.1], [2, 1.1], [1, 1.1], [.4, 1.1]], dir: [1, 0], t: 1});
+  scene($('#heroCv'), {W: 5.4, H: 3, noBoard: true, pts: [[4.2, 1.2], [3.4, 1.2], [3, 1.8], [2.2, 2.2], [1.4, 1.8], [.8, 1.2]], dir: [1, 0], fruits: [[4.9, 2.1]], t: 1});
+  const fresh = unlockedIds().filter(id => !prefs.seen.includes(id));
+  $('#newCount').textContent = fresh.length; $('#newCount').classList.toggle('hidden', !fresh.length);
+}
+$('#speedSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prefs.speed = b.dataset.speed; savePrefs(); Sound.tap(); renderHome(); });
+$('#sizeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; prefs.size = b.dataset.size; savePrefs(); Sound.tap(); renderHome(); });
+$('#playBtn').onclick = () => { Sound.tap(); newGame(); };
+
+/* ---------- Style ---------- */
+let styleTab = 'skin', previewT = 0, previewRaf = 0;
+function openStyle() { renderStyle(); $('#stylePanel').classList.add('show'); cancelAnimationFrame(previewRaf); const t0 = performance.now(); const tick = now => { previewT = (now - t0) / 1000; drawPreview(); if ($('#stylePanel').classList.contains('show')) previewRaf = requestAnimationFrame(tick); }; previewRaf = requestAnimationFrame(tick); }
+function drawPreview() {
+  const cnv = $('#previewCv'), r = cnv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  if (cnv.width !== Math.round(r.width * dpr)) { cnv.width = Math.round(r.width * dpr); cnv.height = Math.round(r.height * dpr); }
+  // a snake gliding round a loop on the board
+  const W = Math.max(7, Math.round(r.width / r.height * 4.5)), H = 4.5, path = [], t = previewT * 3;
+  for (let k = 0; k < 9; k++) { const a = (t - k * .55) / 2.2; path.push([W / 2 - .5 + Math.cos(a) * (W / 2 - 1.4), H / 2 - .5 + Math.sin(a) * (H / 2 - 1.1)]); }
+  const a = t / 2.2, dir = [-Math.sin(a), Math.cos(a)], len = Math.hypot(...dir);
+  scene(cnv, {W, H, pts: path, dir: [dir[0] / len, dir[1] / len], fruits: [[W / 2 - .5, H / 2 - .5]], t: previewT});
+}
+function renderStyle() {
+  $('#tabs').innerHTML = KINDS.map(k => { const n = k.list.filter(x => x.req && reqMet(x.req) && !prefs.seen.includes(k.id + ':' + x.id)).length; return `<button data-tab="${k.id}" class="${styleTab === k.id ? 'on' : ''}">${k.name}${n ? ' •' : ''}</button>`; }).join('');
+  const kind = KINDS.find(k => k.id === styleTab);
+  $('#grid').innerHTML = kind.list.map(x => {
+    const open = reqMet(x.req), on = prefs[kind.id] === x.id, isNew = x.req && open && !prefs.seen.includes(kind.id + ':' + x.id);
+    const [have, need] = x.req ? reqProg(x.req) : [0, 0];
+    return `<button class="opt${on ? ' on' : ''}${open ? '' : ' locked'}" data-id="${x.id}" aria-label="${esc(x.name)}${open ? '' : ', locked'}">${isNew ? '<i class="newdot"></i>' : ''}${open ? '' : '<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'}<canvas width="140" height="140"></canvas>${esc(x.name)}${open ? '' : `<small>${esc(reqText(x.req))}</small><span class="meter"><i style="width:${Math.min(100, have / need * 100)}%"></i></span>`}</button>`;
+  }).join('');
+  $('#grid').querySelectorAll('.opt').forEach(b => drawOption(b.querySelector('canvas'), kind.id, kind.list.find(x => x.id === b.dataset.id)));
+  // looking at a tab counts as having seen its new unlocks
+  const seen = kind.list.filter(x => x.req && reqMet(x.req)).map(x => kind.id + ':' + x.id).filter(id => !prefs.seen.includes(id));
+  if (seen.length) { prefs.seen.push(...seen); savePrefs(); }
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; styleTab = b.dataset.tab; Sound.tap(); renderStyle(); });
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  if (b.classList.contains('locked')) { Sound.tap(); b.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-5px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(0)'}], {duration: 250}); return; }
+  prefs[styleTab] = b.dataset.id; savePrefs(); Sound.eat(3); renderStyle();
+});
+$('#styleBtn').onclick = () => { Sound.tap(); openStyle(); };
+
+/* ---------- Records ---------- */
+function renderRecords() {
+  $('#recBody').innerHTML = `<div class="tiles"><div><b>${stats.fruits}</b><small>Fruit eaten</small></div><div><b>${stats.games}</b><small>Games</small></div><div><b>${stats.top}</b><small>Best score</small></div></div>
+    <div class="sect">Best in each mode</div>${MODES.map(m => `<div class="rrow"><i style="background:${m.col}"></i><span>${m.name}</span><b>${stats.modeBest[m.id] || '–'}</b></div>`).join('')}
+    <div class="sect">Unlocked</div><div class="rrow"><span>Style items</span><b>${KINDS.reduce((a, k) => a + k.list.filter(x => reqMet(x.req)).length, 0)} / ${KINDS.reduce((a, k) => a + k.list.length, 0)}</b></div>`;
+}
+$('#recBtn').onclick = () => { Sound.tap(); renderRecords(); $('#recPanel').classList.add('show'); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('.panel').classList.remove('show'); if (b.closest('#stylePanel')) renderHome(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { const p = document.querySelector('.panel.show'); if (p) { p.classList.remove('show'); if (p.id === 'stylePanel') renderHome(); e.preventDefault(); } } });
+
+renderHome();
+
+/* ---------- Rizzo Games hooks (menu, updates) ---------- */
+window.RizzoHooks = {
+  previewSound: () => Sound.eat(4),
+  onMenuOpen: () => { if (G && G.state === 'run') pause(); },
+  canReload: () => !G || G.state === 'over' || G.state === 'ready',
+  leaveWarning: () => G && G.state === 'run' ? 'You are in the middle of a game.' : '',
+};
+</script>
+</body>
+</html>
