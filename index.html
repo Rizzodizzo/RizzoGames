@@ -190,6 +190,41 @@ header{text-align:center;margin:8px 0 18px}
   #games.small .results .row{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 }
 
+/* ---------- phones (narrower than 600px): less clutter ----------
+   Everyone: each row is a simple list of text rows (a strip in the game's colour, its name and its stat line)
+   instead of picture icons. First-time visitors (no game opened yet) also get a welcome line and one card
+   for Sudoku at the top. None of this shows at 600px and wider. */
+.welcome,.feature,.also,.fvm{display:none}
+@media (max-width:599.98px){
+  body.first .welcome{display:block;margin:12px 0 0}
+  body.first .feature{display:block;margin:0 0 10px;padding:20px 18px 18px;border-radius:22px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);text-align:left;animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+  .feature h2{margin:0;font-size:1.6rem;font-weight:800;line-height:1.15}
+  .feature p{margin:6px 0 16px;color:var(--muted);font-weight:700;font-size:1rem;line-height:1.4}
+  .fplay{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:16px;background:var(--accent);color:#fff;text-decoration:none;font-weight:800;font-size:1.2rem;
+    box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 40%,transparent);-webkit-tap-highlight-color:transparent;transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+  .fplay:active{transform:scale(.97)}
+  .fplay:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  body.first .also{display:block;margin:0 0 22px;text-align:center;font-size:.88rem;font-weight:700}
+  .also a{color:var(--muted);text-decoration:none;padding:6px 4px;border-radius:8px}
+  .also a:active{opacity:.7}
+  .also a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  /* the rows: a list going down, not icons going sideways */
+  .row,.results .row,#games.small .results .row{display:flex;flex-direction:column;gap:8px;overflow:visible;scroll-snap-type:none;padding:4px 16px 8px}
+  .tile,#games.small .tile{position:relative;width:auto;min-height:56px;flex-direction:column;align-items:stretch;justify-content:center;gap:2px;padding:10px 14px 10px 20px;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;text-align:left;transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+  .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c,var(--accent))}
+  .tile .ico,.tile .sub{display:none}
+  .tile .nm,#games.small .tile .nm{text-align:left;font-size:1rem;-webkit-line-clamp:1;padding-right:22px}
+  .tile .st{display:block;font-weight:700;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .st:empty{display:none}
+  .tile .fvm{display:block;position:absolute;right:12px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:#e0a800}
+  .tile:active{transform:scale(.98)}
+  .tile:active .ico{transform:none}
+  .tile:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .results .sech{padding:6px 16px 2px}
+}
+html.rz-reduce-motion .feature{animation:none}
+
 /* ---------- a game's details: press and hold (or right-click) a game ---------- */
 .sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,12,30,.45);opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
 .sheet.open{opacity:1;visibility:visible;transition:opacity .2s}
@@ -232,7 +267,15 @@ html.rz-vt .tile{animation:none}
       <svg class="spark s3" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 0l2.2 7.8L20 10l-7.8 2.2L10 20l-2.2-7.8L0 10l7.8-2.2z"/></svg>
       <h1 class="logo" aria-label="Rizzo Games"><span class="rz" data-t="RIZZO" aria-hidden="true">RIZZO</span><span class="gm" aria-hidden="true"><span>GAMES</span></span></h1>
     </div>
+    <p class="tag welcome">New here? Start with Sudoku</p>
   </header>
+  <!-- phones only, before any game has been opened: one game to start with -->
+  <section class="feature" aria-labelledby="featTitle">
+    <h2 id="featTitle">Sudoku</h2>
+    <p>Relaxing number puzzle, with hints that teach you</p>
+    <a class="fplay" href="sudoku.html" aria-label="Play Sudoku">Play</a>
+  </section>
+  <p class="also"><a href="ethereal-equus.html" aria-label="Play Ethereal Equus Examination">Also: Ethereal Equus Examination →</a></p>
   <div class="search" role="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
     <input id="q" type="search" placeholder="Search games" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search games by name, category or kind of game">
@@ -1095,9 +1138,9 @@ function catOrder() {
 const gamesEl = document.getElementById('games');
 function tile(g, sub, favs, n) {
   const fav = favs.includes(g.id) ? `<svg class="favdot" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.15 6.38 20.1l1.07-6.25L2.9 9.4l6.3-.9z"/></svg>` : '';
-  return `<a class="tile" href="${esc(g.file)}" data-id="${esc(g.id)}" style="animation-delay:${Math.min(n, 9) * 35}ms" aria-label="${esc(g.name)}${sub ? ', ' + esc(sub) : ''}">
+  return `<a class="tile" href="${esc(g.file)}" data-id="${esc(g.id)}" style="animation-delay:${Math.min(n, 9) * 35}ms;--c:${g.colors[0]}" aria-label="${esc(g.name)}${sub ? ', ' + esc(sub) : ''}">
     <span class="ico${g.pixel ? ' px' : ''}" style="background:linear-gradient(135deg,${g.colors[0]},${g.colors[1]})">${ART[g.art] || ''}${fav}</span>
-    <span class="nm">${esc(g.name)}</span>${sub != null ? `<span class="sub">${esc(sub)}</span>` : ''}<span class="st">${esc(statOf(g))}</span><span class="go" aria-hidden="true">${arrow}</span></a>`;
+    <span class="nm">${esc(g.name)}</span>${sub != null ? `<span class="sub">${esc(sub)}</span>` : ''}<span class="st">${esc(statOf(g))}</span><span class="go" aria-hidden="true">${arrow}</span>${favs.includes(g.id) ? `<svg class="fvm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.8l2.8 5.7 6.3.9-4.55 4.45 1.07 6.25L12 17.15 6.38 20.1l1.07-6.25L2.9 9.4l6.3-.9z"/></svg>` : ''}</a>`;
 }
 function sections() {
   const favs = loadFavs(), out = [];
@@ -1112,7 +1155,10 @@ function sections() {
   });
   return {list: out, favs};
 }
+// a first-time visitor: no game in the list has ever been opened on this device (games.js saves hub-last-<id> on opening one)
+const firstTime = () => !GAMES.some(g => lastPlayed(g.id));
 function render(still) {
+  document.body.classList.toggle('first', firstTime());   // the welcome and the Sudoku card (phones only, in the CSS)
   // keep each row where it was scrolled to (Recently played goes back to the start: the game you just played is first)
   if (!gamesEl.querySelector('.results')) gamesEl.querySelectorAll('.sec').forEach(s => { if (s.dataset.sec !== 'recent') keptScroll[s.dataset.sec] = s.querySelector('.row').scrollLeft; });
   const scroll = keptScroll;
