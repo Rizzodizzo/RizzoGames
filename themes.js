@@ -642,7 +642,6 @@ const eggPileSVG = (eggs, w) => `<svg viewBox="0 0 ${w} 90" aria-hidden="true">
     <ellipse cx="${x}" cy="${y + 11 * sc - 1}" rx="${8 * sc}" ry="${1.6 * sc}" fill="rgba(70,50,110,.14)"/>
     <g transform="translate(${x} ${y}) scale(${sc})">${eggSVG(0, 0, rot, fill, deco)}</g></g>`).join('')}
 </svg>`;
-let bunnyTimer = null;
 function setupBunny(on) {
   const wrap = document.getElementById('boardWrap');
   wrap.querySelectorAll('.bunnylayer').forEach(x => x.remove());
