@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Paint the Town</title>
+<meta name="theme-color" content="#eaf4fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121722" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="games.js" data-game="painttown" data-show-when="#home:not(.hidden)" data-hide-when=".panel.show, .over:not(.hidden), #game:not(.hidden)" data-sounds="sfx" data-top="16" data-left="16" data-pill-top="64"></script>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paint the Town">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ======================================================================
+   COLOURS: light or dark, following the device. Coral for the game; every
+   street has its own paint colour, roof and sky.
+   ====================================================================== */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--pop:cubic-bezier(.3,1.6,.5,1);
+  --bg:#eaf4fb;--panel:#ffffff;--ink:#1d2433;--muted:#6b7385;--line:#dde5ef;--soft:#eef3f8;
+  --accent:#f0574f;--hi:#ff7e74;--edge:#b5322c;--onaccent:#ffffff;--shade:rgba(20,40,80,.12);--ok:#16a34a;--gold:#d99a00;
+  --rz-btn-bg:var(--panel);--rz-btn-fg:var(--accent);--rz-btn-border:1px solid var(--line);--rz-btn-radius:12px;--rz-btn-shadow:0 2px 8px var(--shade);--rz-btn-size:42px}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#121722;--panel:#1c2230;--ink:#eef1f7;--muted:#a1a9ba;--line:#2e3646;--soft:#252c3b;
+  --accent:#ff6b62;--hi:#ff958d;--edge:#b5322c;--onaccent:#2a0907;--shade:rgba(0,0,0,.45);--ok:#2fd06b;--gold:#ffc83d}}
+*{box-sizing:border-box}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;height:100%;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--ink);
+  font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 14px);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.iconbtn{width:42px;height:42px;border-radius:12px;display:inline-grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px var(--shade);color:var(--accent)}
+.iconbtn:active{transform:scale(.94)}
+.primary{background:linear-gradient(180deg,var(--hi),var(--accent));color:var(--onaccent);box-shadow:0 4px 0 var(--edge),0 8px 18px var(--shade);border-radius:16px;font-weight:900}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
+.secondary{background:var(--soft);border-radius:16px;font-weight:900}
+.stars{display:inline-flex;gap:1px;vertical-align:-2px}
+.stars svg{width:14px;height:14px}
+
+/* ================= HOME ================= */
+.home{max-width:480px;margin:0 auto;height:100%;min-height:560px;display:flex;flex-direction:column;padding-top:48px}
+.homeset{position:fixed;z-index:2;top:calc(env(safe-area-inset-top,0px) + 16px);right:16px;display:flex;gap:8px}
+.chip{height:42px;display:flex;align-items:center;gap:6px;padding:0 14px 0 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 8px var(--shade);font-weight:900}
+.chip svg{width:20px;height:20px}
+.hero{flex:none;display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 0}
+.hero svg{width:auto;height:min(62px,8vh);flex:none;filter:drop-shadow(0 4px 8px var(--shade))}
+.hero h1{margin:0;font-size:clamp(1.6rem,4.2vh,2rem);font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+.hl{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.modes{position:relative;flex:1 1 0;min-height:160px;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 20% 10px;margin:0 -16px;scrollbar-width:none;overscroll-behavior-x:contain;align-items:stretch}
+.modes::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){.modes{cursor:grab}.modes.dragging{cursor:grabbing;scroll-snap-type:none}}
+.mode{container-type:size;flex:0 0 100%;scroll-snap-align:center;max-height:360px;align-self:center;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,10px);padding:0 10px;
+  border-radius:26px;box-shadow:0 6px 20px var(--shade);transition:transform .3s var(--ease),opacity .3s;position:relative;overflow:hidden;
+  background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%,var(--grass) 70.5%)}
+.mode.active{outline:3px solid var(--sc);outline-offset:-3px}
+.mode:not(.active){transform:scale(.84);opacity:.5}
+.mode.locked .mart{filter:grayscale(1) opacity(.5)}
+.mode h2{margin:0;font-size:clamp(1.1rem,2.8vh,1.4rem);font-weight:900;color:#1d2433;background:rgba(255,255,255,.88);padding:3px 14px;border-radius:99px}
+.mode p{margin:0;color:#fff;font-weight:900;font-size:.86rem;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.mart{width:min(clamp(100px,min(46vw,24vh),190px),calc(100cqh - 100px));height:auto;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.2))}
+.mode .lk{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);color:#6b7385}
+.mode .lk svg{width:18px;height:18px}
+.modenav{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;margin:2px 0 0}
+.modearrow{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--muted)}
+.modearrow .ic{width:18px;height:18px}
+.modearrow.l svg{transform:scaleX(-1)}
+.modearrow:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .25s var(--ease),background .25s}
+.dots i.on{width:22px;background:var(--accent)}
+.houses{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.hb{position:relative;aspect-ratio:1/1.08;border-radius:14px;background:var(--panel);box-shadow:0 2px 8px var(--shade);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:900;font-size:1.05rem}
+.hb svg.hs{width:56%;height:auto}
+.hb .stars svg{width:10px;height:10px}
+.hb.cur{outline:2.5px solid var(--accent);outline-offset:-2.5px}
+.hb.locked{opacity:.45;cursor:default}
+.hb small{font-size:.72rem;font-weight:900;color:var(--muted);line-height:1}
+.play{flex:none;margin-top:12px;padding:15px;font-size:1.2rem;display:flex;flex-direction:column;align-items:center;gap:1px;width:100%}
+.play small{font-size:.78rem;font-weight:800;opacity:.9}
+@media (max-height:700px){.modes{padding-top:16px}.houses{margin-top:10px;gap:6px}.play{padding:12px;margin-top:10px}}
+
+/* ================= A HOUSE ================= */
+.game{max-width:620px;margin:0 auto;height:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+.gtop{flex:none;width:100%;display:flex;align-items:center;gap:8px}
+.gtop .nm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.gtop .nm b{font-weight:900;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtop .nm small{color:var(--muted);font-weight:800;font-size:.82rem}
+.moves{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:62px;height:46px;padding:0 10px;border-radius:14px;background:var(--panel);box-shadow:0 2px 8px var(--shade);line-height:1}
+.moves b{font-size:1.4rem;font-weight:900;font-variant-numeric:tabular-nums}
+.moves small{font-size:.62rem;font-weight:900;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+.target{display:flex;align-items:center;gap:4px;height:46px;padding:0 11px;border-radius:14px;background:var(--panel);box-shadow:0 2px 8px var(--shade);font-weight:900;font-size:.92rem;color:var(--muted)}
+.target svg{width:16px;height:16px}
+.stage{flex:1 1 0;min-height:0;width:calc(100% + 32px);margin:0 -16px;display:grid;place-items:center;position:relative;border-radius:0;touch-action:none;overflow:hidden;
+  background:linear-gradient(180deg,var(--sky1,#bfe3ff),var(--sky2,#e9f6ff) 78%,var(--grass,#8fd36b) 78.2%,var(--grass2,#73bf55))}
+#cv{display:block;touch-action:none}
+.hint{position:absolute;left:50%;bottom:14px;translate:-50% 0;padding:8px 16px;border-radius:99px;background:rgba(20,30,50,.72);color:#fff;font-weight:900;font-size:.9rem;white-space:nowrap;pointer-events:none;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+.acts{flex:none;width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acts button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:var(--panel);box-shadow:0 2px 8px var(--shade);font-weight:900;font-size:.8rem;color:var(--muted)}
+.acts button .ic{color:var(--accent)}
+.acts button:disabled{opacity:.4}
+
+/* ================= CARDS AND PANELS ================= */
+.over{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(10,15,30,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .2s}
+.card{width:min(370px,100%);max-height:calc(100% - 8px);overflow-y:auto;background:var(--panel);color:var(--ink);border-radius:26px;padding:22px 18px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);text-align:center;animation:rise .35s var(--pop)}
+@keyframes rise{from{transform:translateY(20px) scale(.95);opacity:0}}
+.card h2{margin:0 0 4px;font-size:1.55rem;font-weight:900}
+.card .sub{color:var(--muted);font-weight:800;margin:0}
+.bigstars{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:10px 0 8px}
+.bigstars svg{width:58px;height:58px;filter:grayscale(1) opacity(.25)}
+.bigstars svg:nth-child(2){width:74px;height:74px}
+.bigstars svg.on{filter:none;animation:starin .5s var(--pop) both}
+@keyframes starin{from{transform:scale(0) rotate(-40deg)}}
+.card .btns{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.card .btns button{padding:14px;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.card .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.howto{display:flex;flex-direction:column;gap:10px;margin-top:12px;text-align:left}
+.howto div{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--soft);font-weight:800;line-height:1.35}
+.howto svg{width:46px;height:46px;flex:none}
+</style>
+</head>
+<body>
+<!-- ================= HOME ================= -->
+<div class="home" id="home">
+  <div class="homeset"><div class="chip" aria-label="Stars"><svg viewBox="0 0 24 24"><path fill="#ffc83d" stroke="#b07a00" stroke-width="1.3" stroke-linejoin="round" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z"/></svg><span id="starN">0</span></div></div>
+  <div class="hero" role="img" aria-label="Paint the Town">
+    <svg viewBox="0 0 120 80" aria-hidden="true" overflow="visible">
+      <path d="M18 34l26-22 26 22" fill="#f0574f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="22" y="33" width="44" height="40" rx="3" fill="#ffd9a8" stroke="#fff" stroke-width="3"/>
+      <rect x="22" y="33" width="22" height="40" fill="#f9f3ea"/><rect x="22" y="33" width="44" height="40" rx="3" fill="none" stroke="#fff" stroke-width="3"/>
+      <rect x="49" y="40" width="11" height="11" rx="1.5" fill="#8fd3ff" stroke="#fff" stroke-width="2"/><rect x="38" y="55" width="12" height="18" rx="2" fill="#a0613a"/>
+      <g transform="translate(84 22) rotate(18)"><rect x="-17" y="-8" width="34" height="16" rx="7" fill="#ff9b52" stroke="#fff" stroke-width="2.5"/><path d="M17 0h7v26" fill="none" stroke="#5b6478" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="24" width="8" height="18" rx="4" fill="#3b4256"/></g>
+    </svg>
+    <h1>Paint the Town</h1>
+  </div>
+  <div class="hl">
+    <div class="modes" id="streets" aria-label="Streets"></div>
+    <div class="modenav">
+      <button class="modearrow l" id="prevSt" aria-label="Previous street"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="dots" id="stDots"></div>
+      <button class="modearrow" id="nextSt" aria-label="Next street"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="houses" id="houses"></div>
+  <button class="primary play" id="playBtn">Paint<small id="playSub"></small></button>
+</div>
+
+<!-- ================= A HOUSE ================= -->
+<div class="game hidden" id="game">
+  <div class="gtop">
+    <button class="iconbtn" id="backBtn" aria-label="Back to the streets"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="nm"><b id="hName">House 1</b><small id="hStreet">Maple Lane</small></div>
+    <div class="target" id="target" aria-label="Moves for three stars"></div>
+    <div class="moves"><b id="movesN">0</b><small>moves</small></div>
+  </div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+  <div class="acts">
+    <button id="undoBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+    <button id="restartBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Restart</button>
+    <button id="hintBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Hint</button>
+  </div>
+</div>
+
+<div class="over hidden" id="ov"><div class="card" id="card"></div></div>
+
+<script>
+/* ======================================================================
+   PAINT THE TOWN: swipe the roller. It rolls in a straight line until
+   it hits a window, a door or the edge of the wall, painting as it
+   goes. Paint every bare patch to finish the house.
+   100 houses on 10 streets. Every house was made by carving out random
+   roller slides, then solved exactly by a computer search, so each one
+   can be done, and the fewest moves it needs is known (for the stars and
+   the hints).
+   Each house is "width x height | start square | the wall (0 is paint,
+   1 is a window or door) | fewest moves | one best solution (0 up,
+   1 right, 2 down, 3 left)".
+   ====================================================================== */
+const LEVEL_DATA = '5x5|20|1111100001111011110100001|3|103;5x5|6|1111110110101101011010000|3|210;5x5|23|1111100001011110111100001|3|301;5x5|8|1111100001011010110100001|4|2301;5x5|9|1000010110101101000011111|4|2301;5x5|15|0000101101011010000111111|4|0123;5x5|4|1000010110101101000011111|4|2301;5x5|8|1110100001011010110100001|4|3210;5x5|21|1111110000101101011000000|4|0123;5x5|8|1110000001011010110100001|5|32101;5x6|18|000010110101101000011110100001|5|30123;5x6|18|000010110101101000011110100001|5|30123;5x6|18|000010110101101000011110100001|5|30123;6x6|7|000001001101001101001101000001011111|5|21032;6x6|7|000001001101001101001101000001011111|5|21032;6x6|6|000001011111000001011101011101000001|6|210301;6x6|10|111100000000011100011100011100000001|6|321012;6x6|35|110000110110110110110110100000100000|6|301032;6x6|0|000111100000100110100110100000101111|6|121032;6x6|25|001111001111001111001111000000000000|6|032103;6x6|12|000001011101000000011100000000111111|6|123012;6x6|18|000001000001011111000001000001111111|7|1230123;6x6|21|111000000010011010011000011011000011|7|1032301;6x6|27|000011011001011101011101000001000001|7|3012123;6x6|3|111000000000011110010000010111000111|7|1232301;6x6|31|000111010111010111000001000101000001|7|0123012;6x6|12|000001011101000000011100000000111111|6|123012;6x6|0|000001100001101011101000101110100000|8|12321030;6x6|5|100000101000101000101000100001111111|7|2303210;6x6|34|111111001111001000001010000010100000|8|30321012;6x7|29|111000111010111000000000011100011101000001|7|0323210;6x7|23|000001011101000001101100101100101100100000|8|23012032;6x7|38|000000011010011010000000000011110111110111|8|03103210;6x7|31|100001101100000010001010001010001000111111|9|012123032;6x7|18|100000100000111110000000000000000001111111|9|103212321;6x7|30|111000111010000010011100011101000001000001|9|101032321;6x7|13|100000101100101101100000101100101110100000|9|210301232;6x7|3|000011011111000000000010101010101010100000|9|321213012;7x7|13|1110000000000001101010000001011110101111010000001|9|321013213;7x7|11|1111111000000001000000101110010111000001101100000|9|213210321;7x7|32|0000000000000010000001011011101101110110111000011|10|0123210321;7x7|8|1111001000000001010000101000000001011011101100000|10|1230321012;7x7|22|1110000000011000011100001110010111001000000001111|10|0101230230;7x7|13|0001111010101001010100101010010000000000111000011|9|230321023;7x7|15|1000000101111000000000011100001110000001110000111|11|20123032103;7x7|34|0010000001011000001100000110000011001011110001111|11|03230123210;7x7|12|1000000101000000001100010110110000011001111100111|11|32301032301;7x7|46|1111111111110000001000000100111010000001000000000|11|10323010321;7x7|14|1000000101011000101100010110000011010000001100001|11|21023103012;7x7|10|0000111000001101100110110011011000001110100000010|9|312301212;7x8|12|00000110111001011100001111000001100100000010011101000000|11|23210303212;7x8|18|11100001110110000000001100100110000011000001101010000001|11|21032102301;7x8|16|11100000000000010000001100100110010000001011110001111111|10|1032301230;7x8|23|00000000111010011101000000101110100000000101101110000111|12|301232321010;7x8|15|11111110000111001000000111100000000010111000000001100000|12|210303210230;7x8|2|11000001111100000000001110000111000000100011000011100111|12|123032121010;7x8|16|00000110111011010001100000011110000000000001101000000100|13|1032121032301;7x8|34|11111110010000001011000101100010110001011000000001100000|11|23030121032;7x8|38|10000001000000111001111100110000011000000101111010000001|13|0231230101321;7x8|20|10000011000000101110010000001000000000111101011110001111|13|0323210123012;7x8|47|00000110100001011100101110010000001011110101111000000000|11|03031230210;7x8|41|11000001000010100000011010110001000011101001110110000011|13|0302301012301;8x8|50|1111111100000001011111010000000001011100010001000000010010000000|13|0301231032103;8x8|48|1110000011101110000011100110111000000010001010100010000010000001|13|0101230213012;8x8|44|0000000001110010011100100000001010000000101000001010110010001111|14|03212012303210;8x8|39|0000000101011000000000000101111001000000001111101011111010000000|13|3013212103213;8x8|47|0000011101100000000000000100011101000111010001100001111011000000|13|2303103210321;8x8|39|1110001100000000011110100111101001111000000000000000000010000000|13|3031213010321;8x8|62|0000011101110111011101110000000100110000001111000000000010000000|11|30121030321;8x8|41|1111000011110010111100100000001001000010000001000100000100000011|15|101232321301023;8x9|51|000000000011011000110000000000011000000000000110000001101111011011110000|15|301210301230321;8x9|30|100000001011111010011110000000000000000001011110000000101101101011000000|12|321210321230;8x9|49|000001110000000100110101001101000011011000000110101100001011111010000000|14|02103032103121;8x9|44|000111110101111100000011110000010000000101110001000000000111010000000000|16|2102301203032123;8x9|56|000000010111110101111100000010001000000010111010101110100000001010000000|13|1010230130123;8x9|54|001100000011011000110110000000001000000010110101101100011011010110000001|12|320123021030;8x9|31|111000001110101011101010000000000000001001011010010010100110101000001000|15|032132103031230;8x9|31|111100001111011011110110000100000101011000000000000101100000001010000000|15|320123013213012;8x9|61|000000110101101101000000010111100101111001000000011111100000000000010000|16|1030212303213012;8x9|43|000001110110000100000000011000000110000000000010101011101010111010000000|17|02130101212032012;8x9|8|100011110010111110000111000000010100000001111100011111000000000000000001|16|1012303121230123;8x9|27|111000001110101000000000000000101010101000100000001010110010101100000011|17|13010323010210123;8x9|22|000100000101011001010100010000000111000001111101000100001101010011000000|17|21032130301210321;8x9|50|000011110110111101100000000000000100111100001111110000000000001000000000|17|12301030310303210;8x9|65|000000000000000001101011011010110110101101100000000000101111110010000001|13|1010301232103;8x9|57|110000001001110010000100100001111000011110000000100011101000000000001111|17|01012303231012123;8x9|29|110000011000000010011110100000001001100000000000000111010001110111000001|15|232101321032012;9x9|34|100010000000010110001110110000000000001111010001111010010000000010111011000000011|18|103212323103201032;9x9|50|000000100011110100011000000011000100011000100011000100011000000000001110111000000|13|0321013210323;9x9|45|000000000000000010110111000110000000110111100000111101000000000001111100001111100|18|210101203212321230;9x10|69|111111100000000000001111101000000001001111001100000000100110000100110010100000000110000011|17|03201032321301230;9x10|30|111000001111011101100000000000011100000001100001001100000000000001001110000001110100000000|17|01230210301210321;9x10|43|100000000000000010001111010001100000000001000011101000011101000010000000000101110111100000|17|20321032130123230;9x10|5|000000000001101110001101110000000000100000000001101111010000001010101101010101101000100001|16|1230232101230321;9x10|66|100001111000000001000011101010000000000001010011001010011001010011001010011101010000001000|19|0132132101230323012;9x10|30|100000000101010110000000100011010100011010100011010100000000100011011100011011100000000001|15|201203210230210;9x10|0|000011111111000000000001110011000000000000111011010000000000000011110110011110110000000000|17|12130123210320103;9x10|85|111000011110000011110001100110001100110100100110110100000000000010100100010000000000000001|19|0132101230103210212;9x10|9|000000111000001111000000111000000111011010111000000001111010000000010100011010100000000100|20|12312301201321210303;9x10|76|100111001100000001100110000100000000100111100101111100000000000001111110001100000000000000|20|10230103031203232012';
+const LEVELS = LEVEL_DATA.split(';').map((s, k) => {
+  const [size, start, grid, moves, path] = s.split('|'), [W, H] = size.split('x').map(Number);
+  return {n: k + 1, W, H, start: +start, grid: grid.split('').map(Number), best: +moves, path: path.split('').map(Number)};
+});
+const STREETS = [
+  {name: 'Maple Lane', paint: '#ff8f5a', roof: '#c2453c', sky: ['#bfe3ff', '#eef8ff'], grass: ['#8fd36b', '#73bf55']},
+  {name: 'Bluebell Road', paint: '#5b9bf5', roof: '#34508f', sky: ['#cde6ff', '#f2f9ff'], grass: ['#93d673', '#78c25a']},
+  {name: 'Sunny Street', paint: '#ffc93c', roof: '#b8562e', sky: ['#ffe3b3', '#fff6e0'], grass: ['#a6d86a', '#8cc553']},
+  {name: 'Mint Mews', paint: '#3ccf9a', roof: '#2d6f68', sky: ['#c9f1ff', '#effcff'], grass: ['#7fcf72', '#65bb5c']},
+  {name: 'Lavender Close', paint: '#a27cf5', roof: '#5a3c99', sky: ['#e2d7ff', '#f7f3ff'], grass: ['#93d17a', '#79bd62']},
+  {name: 'Peach Parade', paint: '#ff9e86', roof: '#8f3f3a', sky: ['#ffd6cf', '#fff3ef'], grass: ['#9bd56f', '#82c159']},
+  {name: 'Harbour Row', paint: '#1fb4cf', roof: '#22506b', sky: ['#bfeaff', '#ecfaff'], grass: ['#e9d79f', '#d8c282']},
+  {name: 'Rose Hill', paint: '#f2649f', roof: '#7d2f55', sky: ['#ffd2e5', '#fff1f7'], grass: ['#8fd36b', '#73bf55']},
+  {name: 'Fern Way', paint: '#5fb84a', roof: '#6b4325', sky: ['#d3f1c8', '#f2fbef'], grass: ['#5fae4d', '#4c9a3d']},
+  {name: 'Starlight Avenue', paint: '#7b7ff7', roof: '#2a2d66', sky: ['#2b3470', '#6a6fb8'], grass: ['#3f7a52', '#346a46'], night: true},
+];
+const streetOf = n => STREETS[Math.min(STREETS.length - 1, Math.floor((n - 1) / 10))];
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]], DNAME = ['up', 'right', 'down', 'left'];
+
+const RZ = window.RizzoGames || null;
+const $ = s => document.querySelector(s);
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const reduced = () => document.documentElement.classList.contains('rz-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const vibrate = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const PROG_KEY = 'painttown-progress-v1';
+// stars and the fewest moves for every house painted
+const prog = Object.assign({stars: {}, best: {}, seenHelp: false}, load(PROG_KEY, {}));
+const saveProg = () => keep(PROG_KEY, prog);
+const doneCount = () => Object.keys(prog.stars).length;
+const totalStars = () => Object.values(prog.stars).reduce((a, b) => a + b, 0);
+const unlockedUpTo = () => Math.min(LEVELS.length, (Object.keys(prog.stars).map(Number).reduce((a, b) => Math.max(a, b), 0)) + 1);
+const starsFor = (lv, moves) => moves <= lv.best ? 3 : moves <= lv.best + 2 ? 2 : 1;
+const STAR = (on, cls = '') => `<svg viewBox="0 0 24 24" class="${on ? 'on ' : ''}${cls}" aria-hidden="true"><path fill="${on ? '#ffc83d' : 'var(--line)'}" stroke="${on ? '#b07a00' : 'none'}" stroke-width="1.3" stroke-linejoin="round" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z"/></svg>`;
+const BIGSTAR = '<svg viewBox="0 0 24 24"><path fill="#ffc83d" stroke="#b07a00" stroke-width="1.1" stroke-linejoin="round" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4L12 17.4l-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z"/></svg>';
+
+/* ---------- sound effects (follow the shared Rizzo volume) ---------- */
+const Sound = (() => {
+  let ctx = null, nb = null;
+  const vol = () => RZ ? RZ.level('sfx') : 0.6;
+  const ac = () => { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function tone(freq, dur, type = 'sine', gain = .2, delay = 0, slide = 0) {
+    const v = vol(); if (!v) return;
+    try {
+      const c = ac(), t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain * v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+    } catch {}
+  }
+  function swish(dur) {   // the roller on the wall: soft filtered noise
+    const v = vol(); if (!v) return;
+    try {
+      const c = ac(), t = c.currentTime;
+      if (!nb) { nb = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = nb; f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = .8;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.07 * v, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      s.connect(f).connect(g).connect(c.destination); s.start(t); s.stop(t + dur + .02);
+    } catch {}
+  }
+  return {
+    tap() { tone(660, .03, 'triangle', .05); },
+    roll(cells) { swish(Math.max(.12, cells * .06)); },
+    thud() { tone(140, .08, 'sine', .12, 0, .6); },
+    bump() { tone(200, .06, 'square', .03); },
+    win() { [523, 659, 784, 1047, 1319].forEach((f, k) => tone(f, .2, 'triangle', .13, k * .09)); },
+    star(k) { tone([784, 988, 1319][k] || 988, .22, 'triangle', .13); },
+  };
+})();
+
+/* ======================================================================
+   PAINTING A HOUSE
+   ====================================================================== */
+let G = null;
+const cv = $('#cv'), ctx = cv.getContext('2d');
+function slide(lv, p, d) {
+  let x = p % lv.W, y = Math.floor(p / lv.W); const cells = [];
+  for (;;) { const nx = x + DIRS[d][0], ny = y + DIRS[d][1]; if (nx < 0 || ny < 0 || nx >= lv.W || ny >= lv.H || lv.grid[ny * lv.W + nx]) break; x = nx; y = ny; cells.push(y * lv.W + x); }
+  return {end: y * lv.W + x, cells};
+}
+function startHouse(n) {
+  const lv = LEVELS[n - 1]; if (!lv) return;
+  const painted = new Map([[lv.start, -1]]);
+  G = {lv, n, st: streetOf(n), pos: lv.start, painted, moves: 0, hist: [], anim: null, queue: null, dir: 1, done: false, t: 0, parts: [], winT: 0, hint: null, dec: decorate(lv)};
+  $('#home').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#ov').classList.add('hidden');
+  const st = G.st, stage = $('#stage');
+  stage.style.setProperty('--sky1', st.sky[0]); stage.style.setProperty('--sky2', st.sky[1]); stage.style.setProperty('--grass', st.grass[0]); stage.style.setProperty('--grass2', st.grass[1]);
+  $('#hName').textContent = `House ${n}`; $('#hStreet').textContent = st.name;
+  $('#target').innerHTML = `${STAR(true)}${STAR(true)}${STAR(true)}<span>${lv.best}</span>`;
+  hud(); layout();
+  if (!prog.seenHelp) help();
+  if (!loopOn) { loopOn = true; G.last = performance.now(); requestAnimationFrame(frame); }
+}
+// what sits in each blocked square: the front door (one, on the bottom row, near the middle), windows with
+// shutters or flower boxes, round windows, and a few plants; always the same for a house
+function decorate(lv) {
+  const dec = new Map(), {W, H} = lv;
+  let door = -1, bd = 1e9;
+  for (let x = 0; x < W; x++) { const i = (H - 1) * W + x; if (lv.grid[i] && Math.abs(x - (W - 1) / 2) < bd) { bd = Math.abs(x - (W - 1) / 2); door = i; } }
+  for (let i = 0; i < W * H; i++) {
+    if (!lv.grid[i]) continue;
+    const h = ((i * 2654435761) >>> 0) % 100, y = Math.floor(i / W);
+    dec.set(i, i === door ? 'door' : y === H - 1 && h < 45 ? 'plant' : h < 18 ? 'round' : h < 55 ? 'shutter' : h < 75 ? 'box' : 'window');
+  }
+  return dec;
+}
+function hud() {
+  $('#movesN').textContent = G.moves;
+  $('#undoBtn').disabled = !G.hist.length || G.done;
+  $('#hintBtn').disabled = G.done;
+}
+
+/* ---------- moving ---------- */
+function move(d) {
+  if (!G || G.done || $('#ov').classList.contains('hidden') === false) return;
+  if (G.anim) { G.queue = d; return; }   // remember one swipe made while rolling
+  const s = slide(G.lv, G.pos, d);
+  G.dir = d; G.hint = null; hideHint();
+  if (!s.cells.length) { G.bumpT = G.t; G.bumpD = d; Sound.bump(); return; }
+  G.hist.push({pos: G.pos, painted: new Map(G.painted), moves: G.moves});
+  G.moves++;
+  const per = reduced() ? 0 : 0.055;
+  G.anim = {from: G.pos, cells: s.cells, d, t0: G.t, dur: Math.max(.12, s.cells.length * per)};
+  Sound.roll(s.cells.length);
+  hud();
+}
+function finishSlide() {
+  const a = G.anim; G.anim = null;
+  G.pos = a.cells[a.cells.length - 1];
+  a.cells.forEach(c => { if (!G.painted.has(c)) G.painted.set(c, G.t); });
+  G.bumpT = G.t; G.bumpD = a.d;
+  Sound.thud(); vibrate(8);
+  // a splat where it stops
+  const [cx, cy] = xy(G.pos);
+  if (!reduced()) for (let k = 0; k < 6; k++) { const ang = Math.random() * Math.PI * 2; G.parts.push({x: cx + DIRS[a.d][0] * .4, y: cy + DIRS[a.d][1] * .4, vx: Math.cos(ang) * 2, vy: Math.sin(ang) * 2, t: 0, life: .45}); }
+  if (G.painted.size === G.lv.grid.filter(v => !v).length) return win();
+  if (G.queue != null) { const q = G.queue; G.queue = null; move(q); }
+}
+const xy = i => [i % G.lv.W + .5, Math.floor(i / G.lv.W) + .5];
+$('#undoBtn').onclick = () => {
+  if (!G || !G.hist.length || G.done || G.anim) return;
+  Sound.tap();
+  const h = G.hist.pop(); G.pos = h.pos; G.painted = h.painted; G.moves = h.moves; G.hint = null; hideHint(); hud();
+};
+$('#restartBtn').onclick = () => { if (!G) return; Sound.tap(); startHouse(G.n); };
+
+/* ---------- hints: the next move of a shortest way to finish from here ---------- */
+function solveFrom(lv, pos, paintedSet, limit = 250000) {
+  const floor = []; lv.grid.forEach((v, i) => { if (!v) floor.push(i); });
+  const bit = new Map(floor.map((c, k) => [c, 1n << BigInt(k)])), full = (1n << BigInt(floor.length)) - 1n;
+  let m0 = 0n; for (const c of paintedSet.keys()) m0 |= bit.get(c);   // (the painted squares are the Map's keys)
+  const memo = new Map();
+  const moves = p => { if (!memo.has(p)) memo.set(p, [0, 1, 2, 3].map(d => { const s = slide(lv, p, d); return {d, end: s.end, m: s.cells.reduce((a, c) => a | bit.get(c), 0n)}; }).filter(m => m.end !== p)); return memo.get(p); };
+  const seen = new Map([[pos + ':' + m0, -1]]);
+  let q = [[pos, m0, -1]];
+  while (q.length) {
+    const nq = [];
+    for (const [p, m, first] of q) {
+      if (m === full) return first;
+      for (const mv of moves(p)) {
+        const nm = m | mv.m, k = mv.end + ':' + nm;
+        if (seen.has(k)) continue;
+        seen.set(k, 1); nq.push([mv.end, nm, first < 0 ? mv.d : first]);
+        if (seen.size > limit) return null;
+      }
+    }
+    q = nq;
+  }
+  return null;
+}
+$('#hintBtn').onclick = () => {
+  if (!G || G.done || G.anim) return;
+  Sound.tap();
+  // straight from the start, the stored best solution; otherwise search from where you are
+  const d = G.moves === 0 ? G.lv.path[0] : solveFrom(G.lv, G.pos, G.painted);
+  if (d == null) { showHint('Try Restart: this one\'s got tangled'); return; }
+  G.hint = {d, t: G.t};
+  showHint(`Try rolling ${DNAME[d]}`);
+};
+function showHint(text) { hideHint(); const el = document.createElement('div'); el.className = 'hint'; el.id = 'hintNote'; el.textContent = text; $('#stage').appendChild(el); }
+function hideHint() { const el = $('#hintNote'); if (el) el.remove(); }
+
+/* ---------- controls: swipes, arrow keys, WASD ---------- */
+(() => {
+  let s = null;
+  const st = $('#stage');
+  st.addEventListener('pointerdown', e => { s = {x: e.clientX, y: e.clientY, id: e.pointerId, done: false}; try { st.setPointerCapture(e.pointerId); } catch {} });
+  st.addEventListener('pointermove', e => {
+    if (!s || s.id !== e.pointerId || s.done) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    s.done = true;
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+  });
+  const end = () => { s = null; };
+  st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+})();
+const KEYS = {ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3};
+addEventListener('keydown', e => {
+  if (!G || $('#game').classList.contains('hidden') || (RZ && RZ.menuOpen)) return;
+  if (KEYS[e.code] != null) { e.preventDefault(); if ($('#ov').classList.contains('hidden')) move(KEYS[e.code]); return; }
+  if ((e.code === 'KeyZ' || e.code === 'Backspace') && !e.repeat) { e.preventDefault(); $('#undoBtn').click(); }
+  if (e.code === 'KeyR' && !e.repeat) { e.preventDefault(); $('#restartBtn').click(); }
+});
+
+/* ---------- drawing ---------- */
+let loopOn = false, CS = 40, OX = 0, OY = 0, DPR = 1;
+function layout() {
+  if (!G) return;
+  const st = $('#stage'), w = st.clientWidth, h = st.clientHeight, lv = G.lv;
+  DPR = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  // the wall, with room for the roof above and the ground below
+  CS = Math.floor(Math.min((w - 40) / (lv.W + .6), (h - 30) / (lv.H + .6 + Math.min(2.4, lv.W * .42) + .4), 66));
+  OX = (w - lv.W * CS) / 2;
+  const roofH = Math.min(2.4, lv.W * .42) * CS;
+  OY = Math.max(roofH + 14, (h - lv.H * CS - roofH) / 2 + roofH - 6);
+  // keep the house standing on the grass
+  const ground = h * .78;
+  if (OY + lv.H * CS + CS * .3 < ground) OY = ground - lv.H * CS - CS * .3;
+  if (OY + lv.H * CS > h - 6) OY = h - 6 - lv.H * CS;
+}
+addEventListener('resize', () => { layout(); if (!$('#home').classList.contains('hidden')) renderHome(); });
+function frame(now) {
+  if (!G) { loopOn = false; return; }
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - (G.last || now)) / 1000); G.last = now;
+  if (RZ && RZ.menuOpen) return;
+  G.t += dt;
+  if (G.anim) {
+    const a = G.anim, f = Math.min(1, (G.t - a.t0) / a.dur), k = Math.floor(f * a.cells.length);
+    for (let i = 0; i < k; i++) if (!G.painted.has(a.cells[i])) G.painted.set(a.cells[i], G.t);
+    if (f >= 1) finishSlide();
+  }
+  for (const p of G.parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; } G.parts = G.parts.filter(p => p.t < p.life);
+  draw();
+}
+function rollerXY() {
+  if (!G.anim) return xy(G.pos);
+  const a = G.anim, f = Math.min(1, (G.t - a.t0) / a.dur), [x0, y0] = xy(a.from), [x1, y1] = xy(a.cells[a.cells.length - 1]);
+  const e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+  return [x0 + (x1 - x0) * e, y0 + (y1 - y0) * e];
+}
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function draw() {
+  const c = ctx, lv = G.lv, st = G.st, cs = CS, W = lv.W, H = lv.H;
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+  const win = G.done ? Math.min(1, (G.t - G.winT) / .6) : 0;
+  const bx = OX - cs * .3, by = OY - cs * .3, bw = W * cs + cs * .6, bh = H * cs + cs * .3;
+  // roof and chimney
+  const roofH = Math.min(2.4, W * .42) * cs, roofCol = mixCol('#9aa3b2', st.roof, win);
+  c.fillStyle = mixCol('#8a93a3', shade(st.roof, -.2), win); c.fillRect(bx + bw * .7, by - roofH * .95, cs * .55, roofH * .8);
+  c.fillStyle = roofCol; c.beginPath(); c.moveTo(bx - cs * .4, by + 2); c.lineTo(bx + bw / 2, by - roofH); c.lineTo(bx + bw + cs * .4, by + 2); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 2;
+  for (let k = 1; k < 5; k++) { const yy = by - roofH + roofH * k / 5, half = (bw / 2 + cs * .4) * k / 5; c.beginPath(); c.moveTo(bx + bw / 2 - half, yy); c.lineTo(bx + bw / 2 + half, yy); c.stroke(); }
+  if (win > .3 && !reduced()) {   // a puff from the chimney once it's done
+    c.fillStyle = 'rgba(255,255,255,.7)'; const s = (G.t - G.winT) % 2;
+    for (let k = 0; k < 3; k++) { const tt = (s + k * .6) % 2; c.globalAlpha = Math.max(0, 1 - tt / 2) * .8; c.beginPath(); c.arc(bx + bw * .7 + cs * .28 + Math.sin(tt * 3) * 4, by - roofH * .95 - tt * cs * .8, cs * (.15 + tt * .12), 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+  }
+  // the wall
+  c.fillStyle = 'rgba(0,0,0,.12)'; rr(c, bx + 4, by + 6, bw, bh, cs * .2); c.fill();
+  c.fillStyle = '#d8cdba'; rr(c, bx, by, bw, bh, cs * .2); c.fill();
+  c.save(); c.translate(OX, OY);
+  // bare plaster, then paint
+  for (let i = 0; i < W * H; i++) {
+    if (lv.grid[i]) continue;
+    const x = (i % W) * cs, y = Math.floor(i / W) * cs;
+    c.fillStyle = '#f7f2ea'; c.fillRect(x, y, cs + .5, cs + .5);
+    c.fillStyle = 'rgba(160,140,110,.18)'; for (let k = 0; k < 3; k++) { const h = ((i + 1) * (k + 7) * 2654435761 >>> 0) % 1000 / 1000; c.fillRect(x + h * cs * .8 + cs * .1, y + ((h * 7) % 1) * cs * .8 + cs * .1, 2, 2); }
+  }
+  for (const [i, at] of G.painted) {
+    const x = (i % W) * cs, y = Math.floor(i / W) * cs, f = at < 0 ? 1 : Math.min(1, (G.t - at) / .14);
+    c.globalAlpha = f; c.fillStyle = st.paint; c.fillRect(x - .5, y - .5, cs + 1, cs + 1);
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x, y + cs * .18, cs, cs * .12); c.fillRect(x, y + cs * .62, cs, cs * .06);
+    c.globalAlpha = 1;
+  }
+  // windows, the door and plants
+  for (const [i, kind] of G.dec) drawThing(c, kind, (i % W) * cs, Math.floor(i / W) * cs, cs, st, win, i);
+  // the hint arrow
+  if (G.hint && !G.anim) {
+    const [hx, hy] = xy(G.pos), d = G.hint.d, pulse = .5 + Math.sin(G.t * 6) * .5;
+    c.save(); c.translate(hx * cs, hy * cs); c.rotate([-Math.PI / 2, 0, Math.PI / 2, Math.PI][d]); c.translate(cs * (.75 + pulse * .15), 0);
+    c.fillStyle = '#16a34a'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(-cs * .2, -cs * .26); c.lineTo(cs * .22, 0); c.lineTo(-cs * .2, cs * .26); c.closePath(); c.stroke(); c.fill(); c.restore();
+  }
+  // the roller
+  const [rx, ry] = rollerXY(), horiz = G.dir === 1 || G.dir === 3;
+  let sq = 1;
+  if (G.bumpT != null && G.t - G.bumpT < .18 && !reduced()) sq = 1 - Math.sin((G.t - G.bumpT) / .18 * Math.PI) * .18;
+  c.save(); c.translate(rx * cs, ry * cs); if (horiz) c.rotate(Math.PI / 2);
+  // the roller sits across the way it rolls; its handle points back
+  const back = (G.dir === 0 || G.dir === 3) ? 1 : -1;
+  c.strokeStyle = '#5b6478'; c.lineWidth = Math.max(3, cs * .08); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.beginPath(); c.moveTo(cs * .36, 0); c.lineTo(cs * .46, 0); c.lineTo(cs * .46, back * cs * .42); c.stroke();
+  c.fillStyle = '#3b4256'; rr(c, cs * .38, back > 0 ? cs * .36 : -cs * .64, cs * .16, cs * .28, cs * .08); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.18)'; rr(c, -cs * .38 * sq, -cs * .17 + 3, cs * .76 * sq, cs * .34, cs * .15); c.fill();
+  c.fillStyle = st.paint; rr(c, -cs * .38 * sq, -cs * .17, cs * .76 * sq, cs * .34, cs * .15); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 2.5; rr(c, -cs * .38 * sq, -cs * .17, cs * .76 * sq, cs * .34, cs * .15); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.4)'; rr(c, -cs * .3 * sq, -cs * .12, cs * .6 * sq, cs * .07, cs * .03); c.fill();
+  c.restore();
+  // paint flecks
+  for (const p of G.parts) { c.globalAlpha = 1 - p.t / p.life; c.fillStyle = st.paint; c.beginPath(); c.arc(p.x * cs, p.y * cs, cs * .07, 0, 7); c.fill(); }
+  c.globalAlpha = 1;
+  c.restore();
+}
+function drawThing(c, kind, x, y, cs, st, win, i) {
+  const glass = win ? mixCol('#8fd0f5', '#ffe08a', win) : (st.night ? '#4a5a8a' : '#8fd0f5');
+  c.fillStyle = '#d8cdba'; c.fillRect(x, y, cs + .5, cs + .5);
+  const p = cs * .14, w = cs - p * 2;
+  if (kind === 'door') {
+    c.fillStyle = shade(st.roof, .1); rr(c, x + cs * .16, y + cs * .08, cs * .68, cs * .92, cs * .2); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; rr(c, x + cs * .26, y + cs * .2, cs * .48, cs * .3, cs * .06); c.stroke();
+    c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(x + cs * .7, y + cs * .64, cs * .05, 0, 7); c.fill();
+    return;
+  }
+  if (kind === 'plant') {
+    c.fillStyle = '#c0703f'; rr(c, x + cs * .28, y + cs * .62, cs * .44, cs * .34, cs * .06); c.fill();
+    c.fillStyle = '#3fa95a'; for (const [dx, dy, r] of [[.5, .42, .2], [.34, .5, .14], [.66, .5, .14]]) { c.beginPath(); c.arc(x + cs * dx, y + cs * dy, cs * r, 0, 7); c.fill(); }
+    c.fillStyle = ['#ff6b8a', '#ffd23f', '#fff'][i % 3]; c.beginPath(); c.arc(x + cs * .5, y + cs * .36, cs * .06, 0, 7); c.fill();
+    return;
+  }
+  if (kind === 'round') {
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(x + cs / 2, y + cs / 2, cs * .38, 0, 7); c.fill();
+    c.fillStyle = glass; c.beginPath(); c.arc(x + cs / 2, y + cs / 2, cs * .3, 0, 7); c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + cs / 2, y + cs * .2); c.lineTo(x + cs / 2, y + cs * .8); c.moveTo(x + cs * .2, y + cs / 2); c.lineTo(x + cs * .8, y + cs / 2); c.stroke();
+    return;
+  }
+  // square windows: a white frame, glass, a cross, a sill; shutters or a flower box on some
+  if (kind === 'shutter') { c.fillStyle = shade(st.roof, .15); c.fillRect(x + p * .2, y + p, p * .7, w); c.fillRect(x + cs - p * .9, y + p, p * .7, w); }
+  c.fillStyle = '#fff'; rr(c, x + p, y + p, w, w * .92, cs * .06); c.fill();
+  c.fillStyle = glass; c.fillRect(x + p + 3, y + p + 3, w - 6, w * .92 - 6);
+  if (!win) { c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.moveTo(x + p + 4, y + p + w * .5); c.lineTo(x + p + w * .45, y + p + 4); c.lineTo(x + p + w * .6, y + p + 4); c.lineTo(x + p + 4, y + p + w * .65); c.fill(); }
+  c.fillStyle = '#fff'; c.fillRect(x + cs / 2 - 1.5, y + p, 3, w * .92); c.fillRect(x + p, y + p + w * .46 - 1.5, w, 3);
+  c.fillStyle = '#fff'; c.fillRect(x + p * .6, y + p + w * .9, w + p * .8, cs * .07);
+  if (kind === 'box') {
+    c.fillStyle = '#a0613a'; c.fillRect(x + p * .7, y + cs * .82, w + p * .6, cs * .12);
+    for (let k = 0; k < 4; k++) { c.fillStyle = ['#ff6b8a', '#ffd23f', '#ff9b52', '#c77dff'][(i + k) % 4]; c.beginPath(); c.arc(x + p + w * (k + .5) / 4, y + cs * .8, cs * .06, 0, 7); c.fill(); }
+  }
+}
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16), ch = s => Math.round(Math.min(255, Math.max(0, ((n >> s) & 255) + (f > 0 ? (255 - ((n >> s) & 255)) * f : ((n >> s) & 255) * f)))); return `rgb(${ch(16)},${ch(8)},${ch(0)})`; }
+function mixCol(a, b, f) { const p = h => { if (h.startsWith('rgb')) return h.match(/\d+/g).map(Number); const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }; const x = p(a), y = p(b); return `rgb(${x.map((v, k) => Math.round(v + (y[k] - v) * f)).join(',')})`; }
+
+/* ---------- a finished house ---------- */
+function win() {
+  G.done = true; G.winT = G.t; hud(); hideHint();
+  Sound.win(); vibrate([20, 40, 20]);
+  const lv = G.lv, stars = starsFor(lv, G.moves), n = G.n;
+  const newBest = prog.best[n] == null || G.moves < prog.best[n];
+  prog.stars[n] = Math.max(prog.stars[n] || 0, stars); if (newBest) prog.best[n] = G.moves; saveProg();
+  if (!reduced()) confetti();
+  setTimeout(() => {
+    if (!G || G.n !== n) return;
+    const last = n >= LEVELS.length, nextSt = !last && streetOf(n + 1) !== streetOf(n);
+    $('#card').innerHTML = `<h2>House painted!</h2><p class="sub">${esc(G.st.name)} · house ${n}</p>
+      <div class="bigstars">${[0, 1, 2].map(() => BIGSTAR).join('')}</div>
+      <p class="sub">${G.moves} move${G.moves > 1 ? 's' : ''} · ${stars < 3 ? `three stars in ${lv.best}` : 'the fewest possible!'}</p>
+      <div class="btns">${last ? '' : `<button class="primary" id="nextBtn">${nextSt ? `On to ${esc(streetOf(n + 1).name)}` : 'Next house'}<svg class="ic" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>`}
+      <div class="two"><button class="secondary" id="againBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5"/></svg>Again</button><button class="secondary" id="homeBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Streets</button></div></div>`;
+    $('#ov').classList.remove('hidden');
+    const ss = $('#card').querySelectorAll('.bigstars svg');
+    for (let k = 0; k < stars; k++) setTimeout(() => { ss[k].classList.add('on'); Sound.star(k); }, 250 + k * 300);
+    if (!last) $('#nextBtn').onclick = () => { Sound.tap(); startHouse(n + 1); };
+    $('#againBtn').onclick = () => { Sound.tap(); startHouse(n); };
+    $('#homeBtn').onclick = () => { Sound.tap(); goHome(); };
+  }, 1300);
+}
+function confetti() {
+  const cols = [G.st.paint, '#ffd23f', '#fff', G.st.roof, '#5bd38a'];
+  for (let i = 0; i < 60; i++) {
+    const p = document.createElement('i'), d = 1.4 + Math.random() * 1.4;
+    p.style.cssText = `position:fixed;z-index:15;left:${Math.random() * 100}vw;top:-12px;width:9px;height:12px;border-radius:3px;background:${cols[i % cols.length]};pointer-events:none;transition:transform ${d}s cubic-bezier(.3,.6,.5,1),opacity ${d}s;`;
+    document.body.appendChild(p);
+    requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transform = `translate(${(Math.random() - .5) * 160}px,${innerHeight + 40}px) rotate(${Math.random() * 720}deg)`; p.style.opacity = '.2'; }));
+    setTimeout(() => p.remove(), d * 1000 + 100);
+  }
+}
+// how to play, shown once: little pictures, few words
+function help() {
+  const pic = (dir) => `<svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="10" fill="#f7f2ea" stroke="#e0d6c6"/><rect x="${dir ? 6 : 6}" y="18" width="${dir ? 30 : 12}" height="12" fill="#ff8f5a"/><rect x="38" y="16" width="8" height="16" fill="#8fd0f5" stroke="#fff" stroke-width="2"/><rect x="${dir ? 26 : 6}" y="17" width="10" height="14" rx="4" fill="#ff8f5a" stroke="#fff" stroke-width="2"/></svg>`;
+  $('#card').innerHTML = `<h2>How to paint</h2>
+    <div class="howto"><div>${pic(1)}<span>Swipe and the roller rolls until it hits something, painting as it goes</span></div>
+    <div><svg viewBox="0 0 48 48"><rect x="2" y="2" width="44" height="44" rx="10" fill="#ff8f5a"/><path d="M14 24l7 7 13-14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Paint every bare patch of wall to finish the house</span></div>
+    <div><svg viewBox="0 0 48 48"><path d="M24 6l5 11 12 1.5-9 8.3 2.6 12L24 33l-10.6 5.8L16 26.8 7 18.5 19 17z" fill="#ffc83d" stroke="#b07a00" stroke-width="2" stroke-linejoin="round"/></svg><span>Use as few moves as you can for three stars</span></div></div>
+    <div class="btns"><button class="primary" id="gotIt">Let's paint</button></div>`;
+  $('#ov').classList.remove('hidden');
+  $('#gotIt').onclick = () => { Sound.tap(); prog.seenHelp = true; saveProg(); $('#ov').classList.add('hidden'); };
+}
+$('#backBtn').onclick = () => { Sound.tap(); goHome(); };
+function goHome() { G = null; $('#ov').classList.add('hidden'); $('#game').classList.add('hidden'); $('#home').classList.remove('hidden'); renderHome(); }
+
+/* ======================================================================
+   HOME: the streets, and the ten houses on each
+   ====================================================================== */
+function houseSVG(st, cls, painted, n) {
+  const wall = painted ? st.paint : '#efe7da', roof = painted ? st.roof : '#a7afbd';
+  return `<svg class="${cls}" viewBox="0 0 100 92" aria-hidden="true"><rect x="66" y="8" width="10" height="22" fill="${roof}"/><path d="M6 44L50 8l44 36z" fill="${roof}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="14" y="42" width="72" height="48" rx="4" fill="${wall}" stroke="#fff" stroke-width="3"/>
+    <rect x="22" y="50" width="16" height="15" rx="2" fill="${painted ? '#ffe08a' : '#8fd0f5'}" stroke="#fff" stroke-width="2.5"/><rect x="62" y="50" width="16" height="15" rx="2" fill="${painted ? '#ffe08a' : '#8fd0f5'}" stroke="#fff" stroke-width="2.5"/>
+    <rect x="42" y="64" width="16" height="26" rx="3" fill="${roof}"/>${n ? `<text x="50" y="35" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="18" fill="#fff">${n}</text>` : ''}</svg>`;
+}
+let stIdx = 0;
+function renderHome() {
+  const top = unlockedUpTo();
+  $('#starN').textContent = totalStars();
+  $('#streets').innerHTML = STREETS.map((st, k) => {
+    const first = k * 10 + 1, open = first <= top, done = [...Array(10)].filter((_, j) => prog.stars[first + j]).length;
+    const stars = [...Array(10)].reduce((a, _, j) => a + (prog.stars[first + j] || 0), 0);
+    return `<button class="mode${k === stIdx ? ' active' : ''}${open ? '' : ' locked'}" data-k="${k}" style="--sc:${st.paint};--sky1:${st.sky[0]};--sky2:${st.sky[1]};--grass:${st.grass[0]}" aria-label="${esc(st.name)}${open ? `, ${done} of 10 painted` : ', locked'}">
+      ${open ? '' : '<span class="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>'}
+      ${houseSVG(st, 'mart', done === 10)}<h2>${esc(st.name)}</h2><p>${open ? `${done} / 10 houses · ${stars} ★` : `Paint every house on ${esc(STREETS[k - 1].name)} first`}</p></button>`;
+  }).join('');
+  $('#stDots').innerHTML = STREETS.map((_, k) => `<i class="${k === stIdx ? 'on' : ''}"></i>`).join('');
+  $('#prevSt').disabled = stIdx === 0; $('#nextSt').disabled = stIdx === STREETS.length - 1;
+  renderHouses();
+  const next = Math.min(top, LEVELS.length);
+  $('#playSub').textContent = `${streetOf(next).name} · house ${next}`;
+  requestAnimationFrame(() => scrollToStreet(stIdx, true));
+}
+function renderHouses() {
+  const st = STREETS[stIdx], top = unlockedUpTo();
+  $('#houses').innerHTML = [...Array(10)].map((_, j) => {
+    const n = stIdx * 10 + j + 1, s = prog.stars[n] || 0, locked = n > top;
+    return `<button class="hb${n === top && !s ? ' cur' : ''}${locked ? ' locked' : ''}" data-n="${n}" aria-label="House ${n}${locked ? ', locked' : s ? `, ${s} stars` : ''}">${houseSVG(st, 'hs', s > 0)}<small>${n}</small><span class="stars">${[1, 2, 3].map(k => STAR(k <= s)).join('')}</span></button>`;
+  }).join('');
+}
+function scrollToStreet(k, instant) {
+  const m = $('#streets'), card = m.children[k]; if (!card || $('#home').classList.contains('hidden')) return;
+  m.scrollTo({left: card.offsetLeft - (m.clientWidth - card.clientWidth) / 2, behavior: instant || reduced() ? 'auto' : 'smooth'});
+}
+function setStreet(k) {
+  if (k === stIdx) return;
+  stIdx = k;
+  [...$('#streets').children].forEach((c, j) => c.classList.toggle('active', j === k));
+  [...$('#stDots').children].forEach((c, j) => c.classList.toggle('on', j === k));
+  $('#prevSt').disabled = k === 0; $('#nextSt').disabled = k === STREETS.length - 1;
+  renderHouses();
+}
+(() => {   // swiping and dragging the street cards
+  const m = $('#streets');
+  let t = 0;
+  m.addEventListener('scroll', () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      const mid = m.scrollLeft + m.clientWidth / 2;
+      let best = 0, bd = 1e9;
+      [...m.children].forEach((c, k) => { const d = Math.abs(c.offsetLeft + c.clientWidth / 2 - mid); if (d < bd) { bd = d; best = k; } });
+      setStreet(best);
+    }, 60);
+  });
+  let drag = null;
+  m.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) drag = {x: e.clientX, s: m.scrollLeft, moved: false}; });
+  addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) { drag.moved = true; m.classList.add('dragging'); } if (drag.moved) m.scrollLeft = drag.s - dx; });
+  addEventListener('pointerup', () => { if (!drag) return; const moved = drag.moved; drag = null; m.classList.remove('dragging'); if (moved) { m._noClick = true; setTimeout(() => m._noClick = false, 50); requestAnimationFrame(() => m.dispatchEvent(new Event('scroll'))); } });
+  m.addEventListener('click', e => {
+    if (m._noClick) return;
+    const c = e.target.closest('.mode'); if (!c) return;
+    const k = +c.dataset.k;
+    if (k !== stIdx) { scrollToStreet(k); setStreet(k); Sound.tap(); return; }
+    if (c.classList.contains('locked')) return;
+    // the first house on this street not yet painted
+    const top = unlockedUpTo(); let n = k * 10 + 1; while (n < k * 10 + 10 && prog.stars[n] && n < top) n++;
+    Sound.tap(); startHouse(Math.min(n, top));
+  });
+  $('#prevSt').onclick = () => { if (stIdx > 0) { scrollToStreet(stIdx - 1); setStreet(stIdx - 1); Sound.tap(); } };
+  $('#nextSt').onclick = () => { if (stIdx < STREETS.length - 1) { scrollToStreet(stIdx + 1); setStreet(stIdx + 1); Sound.tap(); } };
+})();
+$('#houses').addEventListener('click', e => { const b = e.target.closest('.hb'); if (!b || b.classList.contains('locked')) return; Sound.tap(); startHouse(+b.dataset.n); });
+$('#playBtn').onclick = () => { Sound.tap(); startHouse(Math.min(unlockedUpTo(), LEVELS.length)); };
+
+stIdx = Math.min(STREETS.length - 1, Math.floor((Math.min(unlockedUpTo(), LEVELS.length) - 1) / 10));
+renderHome();
+
+/* ---------- Rizzo Games hooks (menu, updates) ---------- */
+window.RizzoHooks = {
+  previewSound: () => Sound.thud(),
+  canReload: () => !G || G.done,
+  leaveWarning: () => G && !G.done && G.moves ? 'You are halfway through painting a house.' : '',
+};
+</script>
+</body>
+</html>

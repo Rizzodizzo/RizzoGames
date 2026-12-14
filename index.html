@@ -500,6 +500,22 @@ const GAMES = [
     },
   },
   {
+    id: 'painttown',
+    name: 'Paint the Town',
+    file: 'painttown.html',
+    blurb: 'Swipe the paint roller: it rolls until it hits a window or a door, painting as it goes. Paint every bare patch of wall to finish the house, in as few moves as you can. 100 houses on 10 streets, with hints.',
+    colors: ['#f0574f', '#ffb86b'],
+    art: 'paint',
+    cat: 'puzzle',
+    tags: ['logic', 'calm', 'levels', 'swipe', 'path'],
+    stat() {
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem('painttown-progress-v1')) || {}; } catch {}
+      const n = Object.keys(st.stars || {}).length, s = Object.values(st.stars || {}).reduce((a, b) => a + b, 0);
+      return n ? `🏠 ${n} painted · ★ ${s}` : 'No houses yet';
+    },
+  },
+  {
     id: 'colourbus',
     name: 'Colour Bus',
     file: 'colourbus.html',
@@ -883,6 +899,12 @@ const ART = {
     <circle cx="59.5" cy="55" r="3.6" fill="#fff"/><circle cx="68.5" cy="55" r="3.6" fill="#fff"/><circle cx="59.5" cy="56.4" r="1.9" fill="#1b1b1b"/><circle cx="68.5" cy="56.4" r="1.9" fill="#1b1b1b"/>
     <path d="M64 62v5l-2.5 2.5M64 67l2.5 2.5" stroke="#ff4d6d" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     <circle cx="67" cy="76" r="6.5" fill="#ef4444"/><path d="M67 70l1-3.5" stroke="#7a4a1e" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="71" cy="67.5" rx="3" ry="1.6" fill="#3fbf5f" transform="rotate(-25 71 67.5)"/></svg>`,
+  paint: `<svg viewBox="0 0 96 96" aria-hidden="true">
+    <path d="M14 44L44 18l30 26" fill="#c2453c" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="19" y="42" width="50" height="40" rx="4" fill="#f7f2ea" stroke="#fff" stroke-width="4"/>
+    <rect x="21" y="44" width="25" height="36" fill="#ff8f5a"/>
+    <rect x="50" y="49" width="13" height="12" rx="2" fill="#8fd0f5" stroke="#fff" stroke-width="2.5"/>
+    <g transform="translate(68 30) rotate(20)"><rect x="-14" y="-7" width="28" height="14" rx="6" fill="#ff8f5a" stroke="#fff" stroke-width="2.5"/><path d="M14 0h6v22" fill="none" stroke="#5b6478" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="16.5" y="20" width="7" height="15" rx="3.5" fill="#3b4256"/></g></svg>`,
   stick: `<svg viewBox="0 0 96 96" aria-hidden="true">
     <rect x="6" y="6" width="84" height="84" rx="14" fill="#eef1f5"/>
     <path d="M6 70h30v20H20A14 14 0 0 1 6 76z M58 62h32v14a14 14 0 0 1-14 14H58z" fill="#bcc7d6"/>
@@ -1037,6 +1059,7 @@ const GLYPH = {
   'blackjack': '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 7.2c-2.4 2.4-3.9 3.7-3.9 5.3a2 2 0 0 0 3.5 1.3l-.5 3.2h1.8l-.5-3.2a2 2 0 0 0 3.5-1.3c0-1.6-1.5-2.9-3.9-5.3z" fill="currentColor" stroke="none"/>',
   'crazyeights': '<rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="9.3" r="2.3"/><circle cx="12" cy="14.4" r="2.8"/>',
   'memorypairs': '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><circle cx="7" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="17" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
+  'painttown': '<rect x="3" y="4" width="15" height="6" rx="2"/><path d="M18 7h2.5v5.5H11V16"/><rect x="9" y="16" width="4" height="5" rx="1.5"/>',
   'holdem': '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/>',
 };
 const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
