@@ -595,6 +595,21 @@ const GAMES = [
     },
   },
   {
+    id: 'ballbattle',
+    name: 'Ball Battle',
+    file: 'ballbattle.html',
+    blurb: 'Two balls bounce in a box for 60 seconds. Pick the attacker\'s power (Factorial, Doubling, Squared or Speedster) and the target\'s HP, or hit Random battle, then watch: can it deal Infinity damage in time? Every battle has a seed you can replay.',
+    colors: ['#2a2366', '#f2992e'],
+    art: 'balls',
+    cat: 'arcade',
+    tags: ['simulation', 'numbers', 'calm', 'watch'],
+    stat() {
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem('ballbattle-stats-v1')) || {}; } catch {}
+      return st.battles ? `⚔️ ${st.battles} battle${st.battles > 1 ? 's' : ''} · ${st.wins || 0} won` : 'No battles yet';
+    },
+  },
+  {
     id: 'snake',
     name: 'Snake',
     file: 'snake.html',
@@ -792,6 +807,20 @@ const ART = {
   // Maze Muncher: its main character, the slime
   muncher: pix(['nnnnnnnnnnnn', 'nnnnnnnnnnnn', 'nnnnggggnnnn', 'nnnggggggnnn', 'nnggwkggggnn', 'nnggggggggnn', 'nnggggggkkkn', 'nnggggggggnn', 'nnnggggggnnn', 'nnndnddndnnn', 'nnnnnnnnnnnn', 'nnnnnnnnnnnn'],
     {n: '#0b1a12', g: '#58e26b', w: '#ffffff', k: '#07070f', d: '#2f9e45'}),
+  balls: `<svg viewBox="0 0 96 96" aria-hidden="true">
+    <defs><radialGradient id="bbA" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe08a"/><stop offset=".6" stop-color="#f2992e"/><stop offset="1" stop-color="#a8520c"/></radialGradient>
+      <radialGradient id="bbT" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#e9e6ff"/><stop offset=".6" stop-color="#8a83c9"/><stop offset="1" stop-color="#3c3779"/></radialGradient></defs>
+    <rect x="6" y="6" width="84" height="84" rx="14" fill="#1a1745"/>
+    <path d="M34 6v84M62 6v84M6 34h84M6 62h84" stroke="#a096ff" stroke-opacity=".12" stroke-width="1.5"/>
+    <circle cx="62" cy="60" r="20" fill="url(#bbT)"/>
+    <path d="M62 60m0 -24a24 24 0 1 1 -20.8 12" fill="none" stroke="#b9a8ff" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="31" cy="35" r="20" fill="none" stroke="#ffe08a" stroke-opacity=".3" stroke-width="1.5"/>
+    <circle cx="31" cy="35" r="12" fill="url(#bbA)"/>
+    <circle cx="49" cy="29" r="3.4" fill="#ffe08a"/><circle cx="17" cy="48" r="3.4" fill="#ffe08a"/><circle cx="22" cy="17" r="3.4" fill="#ffe08a"/>
+    <text x="31" y="39.5" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="11" text-anchor="middle" fill="#1a1430">n!</text>
+    <text x="62" y="65.5" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="16" text-anchor="middle" fill="#1b1747">∞</text>
+    <text x="70" y="25" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="12" text-anchor="middle" fill="#ffe08a" stroke="#1a1745" stroke-width="3" paint-order="stroke">4e18</text>
+    <rect x="6" y="6" width="84" height="84" rx="14" fill="none" stroke="#f2992e" stroke-width="4"/></svg>`,
   sudoku: `<svg viewBox="0 0 96 96" aria-hidden="true">
     <rect x="6" y="6" width="84" height="84" rx="14" fill="#fff"/>
     <rect x="35.5" y="35.5" width="25" height="25" fill="#c7d6fb"/>
@@ -1059,6 +1088,7 @@ const GLYPH = {
   'blackjack': '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 7.2c-2.4 2.4-3.9 3.7-3.9 5.3a2 2 0 0 0 3.5 1.3l-.5 3.2h1.8l-.5-3.2a2 2 0 0 0 3.5-1.3c0-1.6-1.5-2.9-3.9-5.3z" fill="currentColor" stroke="none"/>',
   'crazyeights': '<rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="9.3" r="2.3"/><circle cx="12" cy="14.4" r="2.8"/>',
   'memorypairs': '<rect x="3" y="5" width="8" height="14" rx="2"/><rect x="13" y="5" width="8" height="14" rx="2"/><circle cx="7" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="17" cy="12" r="1.9" fill="currentColor" stroke="none"/>',
+  'ballbattle': '<circle cx="8" cy="9" r="4.5"/><circle cx="16" cy="15.5" r="5"/><path d="M3 18.5l3-1.5M2.5 14l2.5-.5"/>',
   'painttown': '<rect x="3" y="4" width="15" height="6" rx="2"/><path d="M18 7h2.5v5.5H11V16"/><rect x="9" y="16" width="4" height="5" rx="1.5"/>',
   'holdem': '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/>',
 };
